@@ -577,21 +577,40 @@ body[data-page=own] #edit-own { display:grid!important }
 .desk .bit-list.detail .pilot strong { font-size:40px }
 .ring { position:absolute; left:50%; top:calc(50% + 2px); height:min(calc(100cqh - 34px),100cqw); aspect-ratio:1; transform:translate(-50%,-50%) }
 .ring svg { position:absolute; inset:0; width:100%; height:100% }
-.ring path { fill:none; stroke:var(--text); stroke-width:3.4 }
-.ring .off { stroke:var(--off) }
-body:not(.alarm) .ring .low { stroke:#f5ab1e }
-.ring .gone { stroke-dasharray:3 2.2 }
-body.alarm .ring .gone { stroke-width:1.4 }
-body:not(.alarm) .ring .gone { stroke:#ff3b30 }
-.ring .hit { stroke:#fff; stroke-width:7 }
+.ring>svg path { fill:none; stroke:var(--text); stroke-width:3.4 }
+.ring>svg .off { stroke:var(--off) }
+body:not(.alarm) .ring>svg .low { stroke:#f5ab1e }
+.ring>svg .gone { stroke-dasharray:3 2.2 }
+body.alarm .ring>svg .gone { stroke-width:1.4 }
+body:not(.alarm) .ring>svg .gone { stroke:#ff3b30 }
+.ring>svg .hit { stroke:#fff; stroke-width:7 }
 .ring .hulk { position:absolute; inset:19% }
-.hulk { display:none; background:#39434a }
+.hulk { background:#39434a }
 .hulk.full { background:#cbd9e2 }
 .hulk.full.low { background:#f5ab1e }
 .hulk.full.critical { background:#ff2f36 }
-.drawn .hulk { display:block }
 body.alarm .hulk { background:var(--off) }
 body.alarm .hulk.full { background:var(--text) }
+.plain .hulk:not(.damage) { opacity:.6 }
+/* The damage: burnt, with a little fire; more of it with the hull under 50, and red and alive under 25. */
+.ring .damage,body.alarm .ring .damage { background:none }
+.damage .burn { fill:#050607; opacity:.42 }
+.damage .crack { fill:#050607; stroke:none }
+.damage .glow { fill:#f5ab1e; opacity:.3 }
+.damage .fire { fill:#ffd27a; opacity:.75 }
+.damage.low .crack { fill:#b8740a }
+.damage.low .glow { opacity:.75 }
+.damage.low .fire { opacity:1 }
+.damage.critical .crack { fill:#ff3b30 }
+.damage.critical .glow { fill:#ff3b30; opacity:.9 }
+.damage.critical .fire { fill:#ffb09a; opacity:1 }
+.damage.critical svg { animation:embers 1.4s steps(5) infinite alternate }
+@keyframes embers { from { opacity:1 } to { opacity:.55 } }
+body.alarm .damage .burn { fill:var(--off) }
+body.alarm .damage .crack { fill:var(--off); stroke:none }
+body.alarm .damage :is(.glow,.fire) { fill:var(--off); opacity:1 }
+body.alarm .damage svg { animation:none }
+@media (prefers-reduced-motion:reduce) { .damage.critical svg { animation:none } }
 .ring b { position:absolute; font-weight:800; font-size:21px; line-height:1 }
 .ring .front { top:8%; left:50%; transform:translateX(-50%) }
 .ring .rear { bottom:8%; left:50%; transform:translateX(-50%) }

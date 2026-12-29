@@ -58,22 +58,69 @@ const ARCS = [[-128, -52], [52, 128], [142, 218], [-38, 38]].map(turns => {  // 
   const [from, to] = turns.map(turn => [50 + 46 * Math.cos(turn * Math.PI / 180), 50 + 46 * Math.sin(turn * Math.PI / 180)].map(one => one.toFixed(2)).join(" "));
   return `M${from}A46 46 0 0 1 ${to}`;
 });
+/* What stands for a ship that the game has no drawing of: a plain mark, which looks like none of its ships. */
+const SVG_AT = document.querySelector("svg").namespaceURI;
+const PLAIN = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="${SVG_AT}" viewBox="0 0 128 128" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" fill="#fff" fill-opacity=".3"><path d="M64 10 76 38 80 70 112 94v10l-34-6-6 14H56l-6-14-34 6V94L48 70l4-32z"/><path d="M64 30l6 16v16H58V46z" fill-opacity=".45"/><path d="M52 78h24M64 78v26M40 88l-14 9M88 88l14 9" fill="none"/></svg>`)}") center / contain no-repeat`;
+/* The damage of a hull, over its drawing: hits that come one after another as it falls, and always the same ones, each a burn
+   with thin cracks out of it and some fire in the middle. Where a ship is hit the game does not say: they tell how much, and
+   not where. The drawing itself stays whole. */
+const HITS = (() => {
+  let seed = 11;
+  const chance = (from, to) => { seed = seed * 16807 % 2147483647; return from + (to - from) * seed / 2147483647; };
+  return [[57, 63], [40, 47], [68, 76], [50, 28], [30, 74], [47, 82], [60, 42], [79, 70], [41, 62], [52, 52], [20, 79], [54, 15], [64, 88], [37, 33]].map(([x, y]) => {
+    const size = chance(5, 8.5), rays = 4 + Math.round(chance(0, 2)), first = chance(0, 6.28);
+    let cracks = "";
+    for (let ray = 0; ray < rays; ray++) {  // each a long thin triangle that turns twice
+      let turn = first + ray * 6.28 / rays + chance(-.45, .45), at = [x, y], wide = .95;
+      const long = size * chance(.55, 1.15), there = [], back = [];
+      for (let step = 0; step < 3; step++) {
+        const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+        there.push([at[0] - sin * wide, at[1] + cos * wide]);
+        back.unshift([at[0] + sin * wide, at[1] - cos * wide]);
+        at = [at[0] + cos * long * .62, at[1] + sin * long * .62];
+        turn += chance(-.8, .8);
+        wide *= .62;
+      }
+      cracks += "M" + [...there, at, ...back].map(one => one.map(part => part.toFixed(1)).join(" ")).join("L") + "Z";
+    }
+    return { x, y, size, cracks };
+  });
+})();
+const WHOLE = 97, BARE = 8;  // the hull with which the first one comes, and with which they all are there
+const hitsAt = hull => hull == null || hull > WHOLE ? 0 : Math.max(1, Math.min(HITS.length, Math.round(HITS.length * (WHOLE - hull) / (WHOLE - BARE))));
+function drawHits() {
+  const made = (name, look, what) => { const one = document.createElementNS(SVG_AT, name); one.setAttribute("class", look); for (const key in what) one.setAttribute(key, what[key]); return one; };
+  const all = made("svg", "", { viewBox: "0 0 100 100" });
+  all.append(...HITS.map(({ x, y, size, cracks }) => {
+    const one = made("g", "", {});
+    one.append(...[1, .72, .46].map(part => made("circle", "burn", { cx: x, cy: y, r: (size * part).toFixed(1) })), made("path", "crack", { d: cracks }), made("circle", "glow", { cx: x, cy: y, r: (size * .34).toFixed(1) }), made("circle", "fire", { cx: x, cy: y, r: (size * .16).toFixed(1) }));
+    return one;
+  }));
+  return all;
+}
 window.ringOf = () => {
-  const space = document.querySelector("svg").namespaceURI, el = make("div", "", "ring"), drawing = document.createElementNS(space, "svg");
+  const el = make("div", "", "ring"), drawing = document.createElementNS(SVG_AT, "svg");
   drawing.setAttribute("viewBox", "0 0 100 100");
-  const arcs = ARCS.map(path => { const one = document.createElementNS(space, "path"); one.setAttribute("d", path); drawing.append(one); return one; });
+  const arcs = ARCS.map(path => { const one = document.createElementNS(SVG_AT, "path"); one.setAttribute("d", path); drawing.append(one); return one; });
   const dim = make("div", "", "hulk"), whole = make("div", "", "hulk full"), numbers = ["front", "rear", "left", "right"].map(side => make("b", "", side));
-  el.append(drawing, dim, whole, ...numbers);
-  /* `faces`: four, or one for all, or none that is known; `mask` is the ship's drawing, "" when it has none; it is full up to its `hull`; `hit` is the side where it is being hit. */
-  return { el, tell(faces, mask, hull, hit) {
+  const damage = make("div", "", "hulk damage"), hits = drawHits();
+  damage.append(hits);
+  el.append(drawing, dim, whole, damage, ...numbers);
+  let shown = -1;
+  /* `faces`: four, or one for all, or none that is known; `mask` is the ship's drawing, "" when it has none; it is full up to its `hull`; `hit` is the side where it is being hit;
+     `hurt` is the hull that the damage tells of. */
+  return { el, tell(faces, drawn, hull, hit, hurt = null) {
+    const mask = drawn || PLAIN, many = hitsAt(hurt);
     arcs.forEach((arc, side) => {
       const face = faces.length === 1 ? faces[0] : faces[side];
       arc.setAttribute("class", (face == null ? "off" : face < 5 ? "gone" : face < 50 ? "low" : "") + (side === hit ? " hit" : ""));
       arc.style.opacity = face == null || face < 5 || side === hit ? 1 : .4 + face / 166;
     });
     numbers.forEach((number, side) => say(number, faces[side] == null ? "" : String(faces[side])));
-    toggle(el, "drawn", mask);
-    for (const one of [dim, whole]) if (one.style.mask !== mask) one.style.mask = one.style.webkitMask = mask;
+    toggle(el, "plain", !drawn);
+    if (many !== shown) { shown = many; [...hits.children].forEach((one, index) => { one.style.display = index < many ? "" : "none"; }); }
+    for (const [name, on] of [["low", hurt != null && hurt < 50 && hurt >= 25], ["critical", hurt != null && hurt < 25]]) toggle(damage, name, on);
+    for (const one of [dim, whole, damage]) if (one.style.mask !== mask) one.style.mask = one.style.webkitMask = mask;
     whole.style.clipPath = `inset(${19 + 62 * (1 - (hull ?? 100) / 100) - 19}% 0 0 0)`;
     for (const how of ["low", "critical"]) toggle(whole, how, how === (hull == null ? "" : hull < 25 ? "critical" : hull < 50 ? "low" : ""));
   } };
@@ -81,7 +128,7 @@ window.ringOf = () => {
 /* One's own shields in a ring; it answers whether they are off, as in NAV: nobody has shot them down. */
 const tellRing = ring => next => {
   const off = next.more.systems.some(([system, on]) => system === "shields" && !on);
-  ring.tell(off || !next.more.shields ? [] : next.more.shields.faces, document.body.classList.contains("has-ship") ? $("flown").style.mask : "", null, null);
+  ring.tell(off || !next.more.shields ? [] : next.more.shields.faces, document.body.classList.contains("has-ship") ? $("flown").style.mask : "", null, null, next.ship && next.ship.hull);
   return off;
 };
 function shields(box) {
