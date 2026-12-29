@@ -90,7 +90,7 @@ check("a layout kept with the drawing alone has them too", 'kind === "ship" ? "s
 check("a side that is gone is seen under a warning too", "body.alarm .ring>svg .gone" in css and re.search(r"^\.ring>svg \.gone \{ stroke-dasharray", css, re.M) is not None)
 
 check("one that the game does not draw is a plain mark, which says that it is one", "drawn || PLAIN" in instruments_js and '"plain", !drawn' in instruments_js and ".plain .hulk" in css)
-check("the hull's damage is over one's own ship wherever it is, and not told of the others", instruments_js.count("next.ship && next.ship.hull)") == 1 and board_js.count("ship.hull, null, ship.hull)") == 1 and board_js.count("ring.tell(") == 2)
+check("one's own ship is full of its hull wherever it is", instruments_js.count("next.ship && next.ship.hull, null)") == 1 and '"", ship.hull, null)' in board_js)
 
 # --- what it says, and to whom
 everything = html + css + js + icons

@@ -585,32 +585,17 @@ body.alarm .ring>svg .gone { stroke-width:1.4 }
 body:not(.alarm) .ring>svg .gone { stroke:#ff3b30 }
 .ring>svg .hit { stroke:#fff; stroke-width:7 }
 .ring .hulk { position:absolute; inset:19% }
-.hulk { background:#39434a }
-.hulk.full { background:#cbd9e2 }
-.hulk.full.low { background:#f5ab1e }
-.hulk.full.critical { background:#ff2f36 }
-body.alarm .hulk { background:var(--off) }
-body.alarm .hulk.full { background:var(--text) }
-.plain .hulk:not(.damage) { opacity:.6 }
-/* The damage: burnt, with a little fire; more of it with the hull under 50, and red and alive under 25. */
-.ring .damage,body.alarm .ring .damage { background:none }
-.damage .burn { fill:#050607; opacity:.42 }
-.damage .crack { fill:#050607; stroke:none }
-.damage .glow { fill:#f5ab1e; opacity:.3 }
-.damage .fire { fill:#ffd27a; opacity:.75 }
-.damage.low .crack { fill:#b8740a }
-.damage.low .glow { opacity:.75 }
-.damage.low .fire { opacity:1 }
-.damage.critical .crack { fill:#ff3b30 }
-.damage.critical .glow { fill:#ff3b30; opacity:.9 }
-.damage.critical .fire { fill:#ffb09a; opacity:1 }
-.damage.critical svg { animation:embers 1.4s steps(5) infinite alternate }
-@keyframes embers { from { opacity:1 } to { opacity:.55 } }
-body.alarm .damage .burn { fill:var(--off) }
-body.alarm .damage .crack { fill:var(--off); stroke:none }
-body.alarm .damage :is(.glow,.fire) { fill:var(--off); opacity:1 }
-body.alarm .damage svg { animation:none }
-@media (prefers-reduced-motion:reduce) { .damage.critical svg { animation:none } }
+.hulk { background:#46525a }
+body.alarm .hulk { background:var(--off)!important }
+.plain .hulk { opacity:.75 }
+/* The hull inside the ship. It is still but for the moment when it falls: nothing is drawn again for it all the time. */
+.ring .full,body.alarm .ring .full { overflow:hidden; background:none!important }
+.full svg { left:0; width:200%; height:110%; transition:transform .7s ease-out }
+.full path { fill:currentColor; transition:fill .7s }
+.full .stirred path { animation:stirred 1.8s ease-out }
+@keyframes stirred { from { transform:translateX(-50px) } to { transform:none } }
+body.alarm .full svg { color:var(--text)!important }
+@media (prefers-reduced-motion:reduce) { .full svg,.full path { transition:none; animation:none!important } }
 .ring b { position:absolute; font-weight:800; font-size:21px; line-height:1 }
 .ring .front { top:8%; left:50%; transform:translateX(-50%) }
 .ring .rear { bottom:8%; left:50%; transform:translateX(-50%) }
