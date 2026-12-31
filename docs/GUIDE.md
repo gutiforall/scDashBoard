@@ -644,7 +644,7 @@ ADVANCED.
 
 **Locations** has the saved spots (see the map, above) for a finger, on every device: *Save this location* and
 *Update position* write `/showlocation` as the two keys do; a touch on one of the list, and the arrow and the distance
-are its own; `⋯` names it or deletes it. On a planet that nobody has measured there is the distance and no arrow: *Get the
+are its own; `⋯` names it or deletes it; one of the game's own places keeps its name, and only leaves the list. On a planet that nobody has measured there is the distance and no arrow: *Get the
 arrow on this planet* lists the places as far north as your last reading, and you say at which one you were.
 Standing still at a place that the telemetry names, a reading by the middle of it does that by itself, where the turn
 of the planet is not known or is a rough one, and says so; a button lets you put it right if it took one place for another.

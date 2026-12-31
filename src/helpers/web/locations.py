@@ -12,6 +12,7 @@ from ..atlas.spots import far
 
 NOTHING = {"note": "", "busy": False, "way": None, "list": [], "ask": None, "on": ""}
 NO_SUCH = "that is not there any more"
+NOT_YOURS = "it is a place of the game: its name stays"
 NAME_MAX = 60
 NEAR_KM = 20.0  # so near nobody jumps
 
@@ -51,7 +52,7 @@ def told(spots, here=None) -> dict:
         way["route"] = _route(spots)
     return {"note": spots.note, "busy": spots.busy, "way": way,
             "on": here.body if here is not None else "",
-            "list": [{"id": spot.ident, "name": spot.name, "planet": spot.planet, "body": spot.body, "far": far(away[spot.ident]) if spot.ident in away else "", "chosen": chosen is not None and spot.ident == chosen.ident}
+            "list": [{"id": spot.ident, "name": spot.name, "planet": spot.planet, "body": spot.body, "game": spots.of_the_game(spot), "far": far(away[spot.ident]) if spot.ident in away else "", "chosen": chosen is not None and spot.ident == chosen.ident}
                      for spot in spots.all],
             "ask": None if ask is None else {"planet": ask[0], "places": [list(one) for one in ask[1]], "known": ask[2]}}
 
@@ -79,6 +80,8 @@ def do(spots, data, playing) -> str:
     elif what == "forget":
         spots.forget(ident)
     elif what == "rename" and isinstance(data.get("name"), str):
+        if any(spot.ident == ident and spots.of_the_game(spot) for spot in spots.all):
+            return NOT_YOURS
         spots.rename(ident, data["name"])
     else:
         return "no such thing"
@@ -113,7 +116,7 @@ class MadeUp:
             way = {"id": self._chosen, "name": name, "planet": planet, "tone": "here" if here else "way", "turn": None if left < .3 else turn if abs(turn) > 2 else 0,
                    "far": "" if here else f"~{far(left)}", "since": "", "heading": "", "old": False, "lost": False, "elsewhere": False, "route": None if self._chosen else {"name": "ArcCorp Mining Area 141", "far": "146 km", "heading": "319\u00b0", "direct": False}}
         return {"note": note, "busy": False, "way": way, "ask": None, "on": "Stanton2b",
-                "list": [{"id": ident, "name": name, "planet": planet, "body": "Stanton2b", "far": far(self._left(ident)), "chosen": ident == self._chosen} for ident, (name, planet, _km) in sorted(self._spots.items(), reverse=True) if ident]}
+                "list": [{"id": ident, "name": name, "planet": planet, "body": "Stanton2b", "game": name.startswith("Shubin"), "far": far(self._left(ident)), "chosen": ident == self._chosen} for ident, (name, planet, _km) in sorted(self._spots.items(), reverse=True) if ident]}
 
     def do(self, data) -> str:
         what, ident = data.get("do"), data.get("id")

@@ -121,7 +121,9 @@ same("... its turn is known, so nothing is asked", shown["ask"], None)
 same("on another planet", (lambda way: (way["tone"], way["elsewhere"]))(told(spots, Spot("Pyro1", "Pyro I", None))["way"]), ("wait", True))
 
 # --- the list
-same("a spot is given a name", (do(spots, {"do": "rename", "id": 1, "name": "  Good   cave "}, playing), told(spots)["list"][0]["name"]), ("", "Good cave"))
+same("one of the game's own places keeps its name", (do(spots, {"do": "rename", "id": 1, "name": "Mine"}, playing) != "", told(spots)["list"][0]["name"], told(spots)["list"][0]["game"]), (True, "Martucci's", True))
+spots.rename(1, "Somewhere")  # as one of the player's own
+same("a spot is given a name", told(spots)["list"][0]["game"] or (do(spots, {"do": "rename", "id": 1, "name": "  Good   cave "}, playing), told(spots)["list"][0]["name"]), ("", "Good cave"))
 same("one can stop, and go again", [(do(spots, {"do": what, "id": 1}, playing), told(spots)["way"] is None) for what in ("stop", "go")], [("", True), ("", False)])
 same("what is not one is refused", [do(spots, {"do": "go", "id": one}, playing) for one in (7, None, "1", True)], [NO_SUCH] * 4)
 same("nor is another touch", do(spots, {"do": "sell", "id": 1}, playing) != "", True)

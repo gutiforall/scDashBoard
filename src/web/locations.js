@@ -58,7 +58,7 @@ const back = () => { doing = null; sure = false; again(); };
 
 function row(one) {
   const line = make("div", "", "spot" + (one.chosen ? " chosen" : "")), words = make("button", "", "spot-words"), under = make("span");
-  under.append(make("i", one.planet, "given"), " \u00b7 ", make("i", "Saved by you"));
+  under.append(make("i", one.planet, "given"), " \u00b7 ", make("i", one.game ? "At hand" : "Saved by you"));
   words.append(make("b", one.name, own(one.name)), under);
   touch(words, () => post(one.chosen ? { do: "stop" } : { do: "go", id: one.id }));
   line.append(words, fars[one.id] = make("em", one.far, "spot-far"), touch(make("button", "\u22ef", "spot-more"), () => { doing = { what: "one", id: one.id }; again(); }));
@@ -68,8 +68,8 @@ function details(one) {
   const box = make("div", "", "spot-one"), buttons = make("div", "", "spot-buttons");
   buttons.append(
     touch(make("button", one.chosen ? "Stop following" : "Take me there", "main-one"), () => { post(one.chosen ? { do: "stop" } : { do: "go", id: one.id }); back(); }),
-    touch(make("button", "Rename"), () => { doing = { what: "write", id: one.id, entry: { title: "Name", value: "", most: 40, secret: false, does: "Save", small: false, seen: true } }; again(); }),
-    touch(make("button", sure ? "Delete it?" : "Delete", sure ? "sure" : ""), () => { if (sure) { post({ do: "forget", id: one.id }); back(); } else { sure = true; again(); } }),
+    ...one.game ? [] : [touch(make("button", "Rename"), () => { doing = { what: "write", id: one.id, entry: { title: "Name", value: "", most: 40, secret: false, does: "Save", small: false, seen: true } }; again(); })],
+    touch(make("button", sure ? "Sure?" : one.game ? "Off my list" : "Delete", sure ? "sure" : ""), () => { if (sure) { post({ do: "forget", id: one.id }); back(); } else { sure = true; again(); } }),
     touch(make("button", "Back"), back));
   box.append(make("b", one.name, own(one.name)), make("span", one.planet, "given"), buttons);
   return box;
@@ -107,7 +107,7 @@ const bodies = () => (places || []).flatMap(system => system.planets.flatMap(pla
 const plain = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const inWords = text => window.translated ? window.translated(text) : text;  // as the page shows it
 const metres = far => far ? parseFloat(far.replace(/,/g, "")) * (/ km$/.test(far) ? 1000 : 1) : Infinity;
-const saved = body => last.spots.list.filter(spot => spot.body === body.id).map(spot => ({ spot: spot.id, name: spot.name, kind: "Saved by you", area: "", body, far: spot.far }));
+const saved = body => last.spots.list.filter(spot => spot.body === body.id && !spot.game).map(spot => ({ spot: spot.id, name: spot.name, kind: "Saved by you", area: "", body, far: spot.far }));
 const known = body => body.places.map(([number, name, kind, area, english]) => ({ number, name, kind, area, english, body, far: awaysOf === body.id ? aways[number] || "" : "" }));
 const inOrder = (a, b) => (b.spot != null) - (a.spot != null) || (metres(a.far) - metres(b.far) || 0) || a.name.localeCompare(b.name, undefined, { numeric: true });
 function placeRow(one, whole) {
@@ -200,7 +200,7 @@ function showSpots(next) {
   const one = doing && spots.list.find(spot => spot.id === doing.id);
   const looks = doing && ["explore", "search"].includes(doing.what);
   if (doing && !looks && (doing.what === "where" ? !spots.ask : !one)) doing = null;
-  const key = JSON.stringify([doing && [doing.what, doing.id], sure, looks || doing && doing.what === "write" ? 0 : [spots.list.map(({ far, ...rest }) => rest), spots.ask, spots.way && spots.way.id === 0 && spots.way.name, spots.way && spots.way.route]]);
+  const key = JSON.stringify([doing && [doing.what, doing.id], sure, looks || doing && doing.what === "write" ? 0 : [spots.list.map(({ far, ...rest }) => rest), spots.ask, spots.way && spots.way.id === 0 && [spots.way.name, spots.way.tone === "here"], spots.way && spots.way.route]]);
   for (const { id, far } of spots.list) if (fars[id]) say(fars[id], far);  // in its place: a finger may be on the row
   if (key === was) return;
   was = key;
@@ -218,7 +218,7 @@ function showSpots(next) {
     const aim = spots.way && spots.way.id === 0 ? spots.way : null, goes = [];
     if (aim) {
       const line = make("div", "", "spot chosen"), words = make("button", "", "spot-words"), under = make("span");
-      under.append(make("i", aim.planet, "given"), " \u00b7 ", make("i", "You are going there"));
+      under.append(make("i", aim.planet, "given"), " \u00b7 ", make("i", aim.tone === "here" ? "You have arrived" : "You are going there"));
       words.append(make("b", aim.name, "given"), under);
       line.append(touch(words, () => post({ do: "stop" })), touch(make("button", "\u2715", "spot-more"), () => post({ do: "stop" })));
       goes.push(line);
