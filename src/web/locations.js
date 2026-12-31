@@ -25,6 +25,7 @@ function wayOf(box) {
     toggle(box, "none", !way);
     toggle(box, "arrives", way && way.tone === "here");
     toggle(box, "waits", way && way.tone === "wait");
+    toggle(box, "lost", way && way.lost);
     toggle(dial, "blind", turn == null);
     toggle(dial, "straight", turn === 0);
     if (turn != null) {
@@ -38,7 +39,7 @@ function wayOf(box) {
     say(far, !way ? "" : way.tone === "here" ? "HERE" : figure, way && way.tone === "here" ? "" : unit);
     say(says, !way ? spots.list.length ? "Touch one of the list and the arrow takes you there." : "Save where you are, and the arrow brings you back whenever you want."
       : way.elsewhere ? `It is on ${way.planet}` : way.tone === "wait" ? "Touch Update position to know how far it is" : way.tone === "here" ? "You have arrived"
-      : way.old ? "Touch Update position: it has been a long way" : turn === 0 ? "Straight on" : turn != null ? `${Math.abs(turn)}\u00b0 to the ${turn > 0 ? "right" : "left"}`
+      : way.lost ? "Old figure: touch Update position" : way.old ? "Touch Update position: it has been a long way" : turn === 0 ? "Straight on" : turn != null ? `${Math.abs(turn)}\u00b0 to the ${turn > 0 ? "right" : "left"}`
       : spots.ask ? "No arrow on this planet yet" : way.heading ? `Heading ${way.heading}` : way.since ? `Read ${way.since}` : "");
   };
 }

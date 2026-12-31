@@ -114,6 +114,8 @@ clock.now += 10
 bus.say(HUB)
 shown = told(spots)
 same("from elsewhere: how far, by when it was read, and the heading for the compass", (shown["way"]["tone"], shown["way"]["far"], shown["way"]["since"], shown["way"]["heading"][-1:], shown["list"][0]["far"]), ("way", "154 km", "11 min ago", "\u00b0", "154 km"))
+clock.now += 120
+same("out of the ship for longer than a minute the figure is an old one, and says so", [(way["lost"], way["heading"], way["turn"]) for way in [told(spots)["way"]]], [(True, "", None)])
 same("... its turn is known, so nothing is asked", shown["ask"], None)
 same("on another planet", (lambda way: (way["tone"], way["elsewhere"]))(told(spots, Spot("Pyro1", "Pyro I", None))["way"]), ("wait", True))
 

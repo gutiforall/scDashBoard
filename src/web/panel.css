@@ -872,6 +872,8 @@ body:not(.alarm) .card-lights .red { color:#ff3b30 }
 .dial.blind .arrow,.none .dial .ahead { display:none }
 .dial .inside { position:absolute; inset:0; display:grid; place-items:center; font-size:52px; font-weight:800; opacity:.8 }
 .waits .dial .inside,.none .dial .inside { opacity:.35 }
+.lost .way-far { opacity:.35 }
+.lost .way-says { opacity:1; font-weight:700 }
 .arrives .rim { fill:var(--on); stroke:var(--on) }
 .arrives .inside { color:var(--on-text); opacity:1!important }
 .way-words { min-width:0; flex:1 }

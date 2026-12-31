@@ -22,8 +22,11 @@ def _way(line, spot) -> "dict | None":
         return None
     parts = line.right.split(" \u00b7 ") if line.tone == "way" else [""]
     since = parts[1] if len(parts) > 1 and (parts[1] == "now" or parts[1].endswith(" ago")) else ""
+    heading = line.middle.removeprefix("HEADING ") if line.middle.startswith("HEADING ") else ""
+    # Out of the ship the game says nothing of where one goes: after a minute the figure is that of where one was.
+    lost = bool(since) and not heading and since.endswith((" min ago", " h ago"))
     return {"id": spot.ident, "name": spot.name, "planet": spot.planet, "tone": line.tone, "turn": line.turn, "far": parts[0], "since": since,
-            "heading": line.middle.removeprefix("HEADING ") if line.middle.startswith("HEADING ") else "", "old": len(parts) > 1 and not since,
+            "heading": heading, "old": len(parts) > 1 and not since, "lost": lost,
             "elsewhere": line.tone == "wait" and line.right.startswith("is ")}
 
 
@@ -91,7 +94,7 @@ class MadeUp:
             turn = round(74 * math.exp(-at / 9) * math.cos(at / 5) / 2) * 2
             here = left < .1
             way = {"id": self._chosen, "name": name, "planet": planet, "tone": "here" if here else "way", "turn": None if left < .3 else turn if abs(turn) > 2 else 0,
-                   "far": "" if here else f"~{far(left)}", "since": "", "heading": "", "old": False, "elsewhere": False}
+                   "far": "" if here else f"~{far(left)}", "since": "", "heading": "", "old": False, "lost": False, "elsewhere": False}
         return {"note": note, "busy": False, "way": way, "ask": None,
                 "list": [{"id": ident, "name": name, "planet": planet, "far": far(self._left(ident)), "chosen": ident == self._chosen} for ident, (name, planet, _km) in sorted(self._spots.items(), reverse=True)]}
 

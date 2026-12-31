@@ -62,7 +62,7 @@
     // LOCATIONS
     Locations: "Localizaciones", "Save this location": "Guardar aqu\u00ed", "Update position": "Actualizar posici\u00f3n", "Where to?": "\u00bfAd\u00f3nde vamos?", "No location saved": "Nada guardado todav\u00eda",
     "Touch one of the list and the arrow takes you there.": "Toca una de la lista y la flecha te lleva.", "Save where you are, and the arrow brings you back whenever you want.": "Guarda donde est\u00e1s y la flecha te traer\u00e1 de vuelta cuando quieras.",
-    "Touch Update position to know how far it is": "Toca Actualizar posici\u00f3n para saber a cu\u00e1nto est\u00e1", "Touch Update position: it has been a long way": "Toca Actualizar posici\u00f3n: llevas mucho sin hacerlo", "You have arrived": "Has llegado", HERE: "AQU\u00cd",
+    "Touch Update position to know how far it is": "Toca Actualizar posici\u00f3n para saber a cu\u00e1nto est\u00e1", "Touch Update position: it has been a long way": "Toca Actualizar posici\u00f3n: llevas mucho sin hacerlo", "Old figure: touch Update position": "Dato viejo: toca Actualizar posici\u00f3n", "You have arrived": "Has llegado", HERE: "AQU\u00cd",
     "Straight on": "Todo recto", "No arrow on this planet yet": "A\u00fan no hay flecha en este planeta", "Get the arrow on this planet": "Activar la flecha en este planeta", "Take me there": "Ll\u00e9vame", "Stop following": "Dejar de seguir",
     Rename: "Cambiar nombre", "Delete it?": "\u00bfBorrar?", "The way back": "Localizaci\u00f3n: flecha y distancia",
     "Where were you when you saved or updated? Touch it, and there will be an arrow on this planet.": "\u00bfEn cu\u00e1l de estos sitios estabas al guardar o actualizar? T\u00f3calo y habr\u00e1 flecha en este planeta.",
