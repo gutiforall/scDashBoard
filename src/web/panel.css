@@ -918,6 +918,7 @@ body:not(.alarm) .card-lights .red { color:#ff3b30 }
 .place-tile { height:62px; background:var(--piece); padding:0 14px; display:flex; flex-direction:column; justify-content:center; min-width:0 }
 .place-tile b { font-size:23px; font-weight:700; line-height:1.1 }
 .place-tile span { font-size:16px; opacity:.7 }
+.spot-title { padding:2px 2px 4px; font-size:17px; line-height:1; opacity:.75 }
 .spot-none { padding:10px 4px; font-size:19px; opacity:.8 }
 .looking #spot-acts { display:none }
 #spots.looking #spot-list { bottom:12px }

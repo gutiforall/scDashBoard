@@ -58,7 +58,7 @@ const back = () => { doing = null; sure = false; again(); };
 
 function row(one) {
   const line = make("div", "", "spot" + (one.chosen ? " chosen" : "")), words = make("button", "", "spot-words"), under = make("span");
-  under.append(make("i", one.planet, "given"));
+  under.append(make("i", one.planet, "given"), " \u00b7 ", make("i", "Saved by you"));
   words.append(make("b", one.name, own(one.name)), under);
   touch(words, () => post(one.chosen ? { do: "stop" } : { do: "go", id: one.id }));
   line.append(words, fars[one.id] = make("em", one.far, "spot-far"), touch(make("button", "\u22ef", "spot-more"), () => { doing = { what: "one", id: one.id }; again(); }));
@@ -218,12 +218,12 @@ function showSpots(next) {
     const aim = spots.way && spots.way.id === 0 ? spots.way : null, goes = [];
     if (aim) {
       const line = make("div", "", "spot chosen"), words = make("button", "", "spot-words"), under = make("span");
-      under.append(make("i", aim.planet, "given"));
+      under.append(make("i", aim.planet, "given"), " \u00b7 ", make("i", "You are going there"));
       words.append(make("b", aim.name, "given"), under);
       line.append(touch(words, () => post({ do: "stop" })), touch(make("button", "\u2715", "spot-more"), () => post({ do: "stop" })));
       goes.push(line);
     }
-    list.replaceChildren(opening(), ...goes, ...spots.ask ? [touch(make("button", spots.ask.known === "taught" ? "Not made exact at the right place?" : spots.ask.known ? "Make the arrow exact here" : "Get the arrow on this planet", "spot-hint"), () => { doing = { what: "where" }; again(); })] : [], ...spots.list.map(row));
+    list.replaceChildren(opening(), ...goes, ...spots.list.length ? [make("p", "Your saved locations", "spot-title")] : [], ...spots.ask ? [touch(make("button", spots.ask.known === "taught" ? "Not made exact at the right place?" : spots.ask.known ? "Make the arrow exact here" : "Get the arrow on this planet", "spot-hint"), () => { doing = { what: "where" }; again(); })] : [], ...spots.list.map(row));
     list.scrollTop = top;
   }
 }
