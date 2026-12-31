@@ -160,9 +160,9 @@ function writer(ready, entry, written, leave) {
     input.type = entry.secret ? "password" : "text";
     input.maxLength = entry.most;
     input.value = entry.value;
-    input.addEventListener("input", () => { entry.value = input.value; });
+    input.addEventListener("input", () => { entry.value = input.value; if (entry.typing) entry.typing(entry.value); });
     input.addEventListener("keydown", event => { if (event.key === "Enter") save.click(); });
-    typed.append(input, save);
+    typed.append(input, touch(make("button", "Back", "quiet"), leave), save);
     box.append(make("p", entry.title), typed);
     setTimeout(() => input.focus(), 0);
   } else {
@@ -171,6 +171,7 @@ function writer(ready, entry, written, leave) {
       word.className = entry.value ? "given" : "empty-name";
       word.textContent = entry.value ? entry.seen ? entry.value : "\u2022".repeat(entry.value.length) : entry.title;
       for (const [button, letter] of letters) button.textContent = entry.small ? letter.toLowerCase() : letter;
+      if (entry.typing) entry.typing(entry.value);
     };
     const type = letter => { if (entry.value.length < entry.most) entry.value += letter; shown(); };
     (entry.secret ? [...KEYS, "_.!?@#$%&*"] : KEYS).forEach((row, index) => {
@@ -184,8 +185,9 @@ function writer(ready, entry, written, leave) {
     if (entry.secret) typed.append(touch(make("button", "Look", "quiet"), () => { entry.seen = !entry.seen; shown(); }));
     typed.append(touch(make("button", "Back", "quiet"), leave), save);
     shown();
-    box.append(typed, keys);
+    box.append(typed, ...entry.found ? [entry.found] : [], keys);
   }
+  if (entry.found && !SCREEN) box.append(entry.found);
   if (ready.length) {
     const names = make("div", "", "ready-names");
     names.append(...ready.map(name => { const button = make("button", name); return touch(button, () => written(button.textContent)); }));

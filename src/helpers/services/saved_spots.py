@@ -57,6 +57,7 @@ AWAY_S = 60.0      # so long without a frame of one's own ship, one may be anywh
 STILL_KM = 0.05    # flown so little, one is where the reading says
 NAME_MAX = 60
 LET_GO_S = 10.0    # what the overlay's button gives to let go of the keys that hold it
+AIM = 0            # the number of the place of the game that one goes to
 PLACES_MOST = 12   # that one may be at, to choose from
 SOME_TURN = Turn(0.0, 0.0)  # for two readings of a planet whose angle nobody knows
 
@@ -75,12 +76,14 @@ STOPPED_MS = 2.0   # slower than this, one stands where the reading says
 TOLD_S = 2.0       # the telemetry's word of the place is no older than this
 BY_IT_KM = 0.3     # a reading so far north or south of the middle of a place is at it, for that does not turn
 LEVEL_KM = 0.15    # and so far over or under it
+MOVED = "The list of places has changed: look for it again"
 NOT_ANY = "Ask the game where you are first"
 
 
 class Saved(NamedTuple):
     """A spot: its number and name, the planet by the atlas's id and as it is called (in space, the
-    system, "nyx" and "Nyx system"), and the reading: unix seconds, and metres from the star."""
+    system, "nyx" and "Nyx system"), and the reading: unix seconds, and metres from the star. A place of
+    the game's files has no reading and `km`, where it is on the ground; its number is AIM, and it is in no list."""
 
     ident: int
     name: str
@@ -88,6 +91,7 @@ class Saved(NamedTuple):
     planet: str
     at: float
     point: tuple
+    km: tuple | None = None
 
 
 class Line(NamedTuple):
@@ -137,6 +141,7 @@ class SavedSpots:
         self._never_kept = file is None  # nobody asked for a file: the tests
         self._lock = threading.RLock()
         self._spots, self._chosen = [], None
+        self._aim = None                 # the place of the game's files that one goes to, while it is the chosen one
         self._last = None                # (unix seconds, point) of the last reading
         self._body, self._km = "", None  # where one is by now: the planet, and the km on it while its turn is known
         self._turn = None                # the turn of the planet that this was worked out with
@@ -189,6 +194,13 @@ class SavedSpots:
         self._spots = sorted(spots.values(), key=lambda spot: spot.ident)
         chosen = data.get("chosen")
         self._chosen = chosen if type(chosen) is int and chosen in spots else None
+        aim = data.get("aim")
+        try:
+            km = tuple(float(one) for one in aim["km"])
+            if len(km) == 3 and all(map(math.isfinite, km)) and all(isinstance(aim[key], str) and aim[key] for key in ("name", "body", "planet")):
+                self._aim, self._chosen = Saved(AIM, aim["name"], aim["body"], aim["planet"], 0.0, (), km), AIM
+        except (KeyError, TypeError, ValueError):
+            pass  # there was none
         if len(spots) < len(data["spots"]):
             log.warning("some of the saved spots could not be read: the file as it was is kept aside")
             try:
@@ -203,7 +215,10 @@ class SavedSpots:
         try:
             self._file.parent.mkdir(parents=True, exist_ok=True)
             new = self._file.with_name(f"{self._file.name}.new")
-            new.write_text(json.dumps({"chosen": self._chosen, "spots": [spot._asdict() for spot in self._spots]}), encoding="utf-8")
+            kept = {"chosen": self._chosen, "spots": [{key: value for key, value in spot._asdict().items() if key != "km"} for spot in self._spots]}
+            if self._chosen == AIM and self._aim is not None:
+                kept.update(chosen=None, aim=self._aim._asdict())  # an older app takes it as none
+            new.write_text(json.dumps(kept), encoding="utf-8")
             os.replace(new, self._file)
         except OSError as exc:
             log.warning("the saved spots could not be written: %s", exc.strerror)
@@ -222,7 +237,20 @@ class SavedSpots:
     def chosen(self) -> "Saved | None":
         """The one to go back to, or None."""
         with self._lock:
-            return next((spot for spot in self._spots if spot.ident == self._chosen), None)
+            return self._aim if self._chosen == AIM else next((spot for spot in self._spots if spot.ident == self._chosen), None)
+
+    def go_to(self, number, name) -> str:
+        """To a place of the game's files, by its number in the atlas and its name, for the numbers change with it: "" or why not."""
+        finder = self._places()
+        places = finder.atlas.places if finder is not None else ()
+        if type(number) is not int or not 0 <= number < len(places) or places[number].name != name:
+            return MOVED
+        place = places[number]
+        with self._lock:
+            self._tell("")
+            self._aim, self._chosen = Saved(AIM, place.name, place.body, finder.atlas.bodies[place.body].name, 0.0, (), place.km), AIM
+            self._changed()
+        return ""
 
     def go(self, ident):
         """Back to that one."""
@@ -503,8 +531,10 @@ class SavedSpots:
         planet = finder.atlas.bodies.get(spot.body) if finder is not None else None
         if last is not None and planet is not None and planet.centre and body_at(finder.atlas, last[1]) == planet:
             known = self._turns.of(spot.body)
+            if known is None and spot.km is not None:
+                return Line(f"{spot.name}, {spot.planet}", "", f"nobody knows how {spot.planet} turns", "wait")
             turn = known or SOME_TURN
-            here, back = by_now or on_body(planet, turn, last[1], last[0]), on_body(planet, turn, spot.point, spot.at)
+            here, back = by_now or on_body(planet, turn, last[1], last[0]), spot.km or on_body(planet, turn, spot.point, spot.at)
             if here is not None and back is not None:
                 km = surface_km(finder.atlas, Spot(spot.body, "", here), Spot(spot.body, "", back))
                 if km is not None and km < HERE_KM and sure and (by_now is not None or flown <= STILL_KM):
@@ -552,6 +582,20 @@ class SavedSpots:
             if km is not None:
                 out[spot.ident] = km
         return out
+
+    def far_places(self, body) -> dict:
+        """{number of the place in the atlas: km} from where one is by now to the ones of that planet; none from another,
+        nor where nobody knows how it turns."""
+        with self._lock:
+            self._same_turn()
+            last, by_now, on = self._last, self._km, self._body
+        finder = self._places()
+        planet = finder.atlas.bodies.get(on) if finder is not None and last is not None and on == body else None
+        here = (by_now or on_body(planet, self._turns.of(on), last[1], last[0])) if planet is not None else None
+        if here is None:
+            return {}
+        gaps = ((number, surface_km(finder.atlas, Spot(on, "", here), place)) for number, place in enumerate(finder.atlas.places) if place.body == on and any(place.km))
+        return {number: km for number, km in gaps if km is not None}
 
     # -- a planet whose turn is not known: the player says where the last reading was made --------
 
@@ -619,9 +663,11 @@ class SavedSpots:
     def marks(self, atlas) -> tuple:
         """((spot, where it is), ...), the newest first: of the planets whose turn is known."""
         out = []
-        for spot in self.all:
+        with self._lock:
+            spots = self.all + ([self._aim] if self._chosen == AIM else [])
+        for spot in spots:
             body = atlas.bodies.get(spot.body)
-            km = on_body(body, self._turns.of(spot.body), spot.point, spot.at) if body is not None and body.centre else None
+            km = spot.km or on_body(body, self._turns.of(spot.body), spot.point, spot.at) if body is not None and body.centre else None
             if km is not None:
                 out.append((spot, Spot(spot.body, spot.name, km)))
         return tuple(out)

@@ -10,7 +10,7 @@ import time
 
 from ..atlas.spots import far
 
-NOTHING = {"note": "", "busy": False, "way": None, "list": [], "ask": None}
+NOTHING = {"note": "", "busy": False, "way": None, "list": [], "ask": None, "on": ""}
 NO_SUCH = "that is not there any more"
 NAME_MAX = 60
 
@@ -36,13 +36,14 @@ def told(spots, here=None) -> dict:
     way = _way(spots.way(here.body if here is not None else ""), chosen) if chosen is not None else None
     ask = spots.untold(here.name if here is not None else "")
     return {"note": spots.note, "busy": spots.busy, "way": way,
-            "list": [{"id": spot.ident, "name": spot.name, "planet": spot.planet, "far": far(away[spot.ident]) if spot.ident in away else "", "chosen": chosen is not None and spot.ident == chosen.ident}
+            "on": here.body if here is not None else "",
+            "list": [{"id": spot.ident, "name": spot.name, "planet": spot.planet, "body": spot.body, "far": far(away[spot.ident]) if spot.ident in away else "", "chosen": chosen is not None and spot.ident == chosen.ident}
                      for spot in spots.all],
             "ask": None if ask is None else {"planet": ask[0], "places": [list(one) for one in ask[1]], "known": ask[2]}}
 
 
 def do(spots, data, playing) -> str:
-    """A touch: {"do": "save" | "ask" | "go" | "stop" | "rename" | "forget" | "here", "id", "name"}; "" or why not.
+    """A touch: {"do": "save" | "ask" | "go" | "stop" | "rename" | "forget" | "here" | "to", "id", "name"}; "" or why not.
     `playing()` says why the game cannot be asked, or ""."""
     what, ident = data.get("do"), data.get("id")
     if what in ("save", "ask"):
@@ -55,6 +56,8 @@ def do(spots, data, playing) -> str:
         return ""
     if what == "here":
         return spots.i_am_at(ident)
+    if what == "to":
+        return spots.go_to(ident, data.get("name"))
     if type(ident) is not int or not any(spot.ident == ident for spot in spots.all):
         return NO_SUCH
     if what == "go":
@@ -95,8 +98,8 @@ class MadeUp:
             here = left < .1
             way = {"id": self._chosen, "name": name, "planet": planet, "tone": "here" if here else "way", "turn": None if left < .3 else turn if abs(turn) > 2 else 0,
                    "far": "" if here else f"~{far(left)}", "since": "", "heading": "", "old": False, "lost": False, "elsewhere": False}
-        return {"note": note, "busy": False, "way": way, "ask": None,
-                "list": [{"id": ident, "name": name, "planet": planet, "far": far(self._left(ident)), "chosen": ident == self._chosen} for ident, (name, planet, _km) in sorted(self._spots.items(), reverse=True)]}
+        return {"note": note, "busy": False, "way": way, "ask": None, "on": "Stanton2b",
+                "list": [{"id": ident, "name": name, "planet": planet, "body": "Stanton2b", "far": far(self._left(ident)), "chosen": ident == self._chosen} for ident, (name, planet, _km) in sorted(self._spots.items(), reverse=True) if ident]}
 
     def do(self, data) -> str:
         what, ident = data.get("do"), data.get("id")
@@ -108,7 +111,9 @@ class MadeUp:
             self._tell("You are 4.1 km from Shubin SCD-1")
         elif what == "stop":
             self._chosen = None
-        elif type(ident) is not int or ident not in self._spots:
+        elif what == "to":
+            self._spots[0], self._chosen, self._since = [str(data.get("name")), "Daymar", 128.0], 0, self._clock()
+        elif type(ident) is not int or not ident or ident not in self._spots:
             return NO_SUCH
         elif what == "go":
             self._chosen, self._since = ident, self._clock()

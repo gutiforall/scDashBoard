@@ -353,6 +353,7 @@ body:not(.alarm) .lights .red { color:#ff3b30 }
 .hint { padding:14px 6px; font-size:22px }
 .typed { display:flex; gap:10px; height:46px; margin-bottom:9px }
 .typed b,.typed input { flex:1; min-width:0; background:var(--piece); border:0; outline:0; padding:0 14px; font-size:26px!important; font-weight:700; line-height:46px }
+.typed input { color:inherit; font-family:inherit }
 .typed .empty-name { opacity:.45 }
 .typed button { flex:none; padding:0 22px; background:var(--on); color:var(--on-text)!important; font-weight:700; font-size:22px!important; transform:skewX(-7deg) }
 .keys>div { display:flex; gap:5px; margin-bottom:5px }
@@ -904,6 +905,27 @@ body:not(.alarm) .card-lights .red { color:#ff3b30 }
 .spot-ask p { font-size:19px; line-height:1.15; margin-bottom:8px }
 .spot-ask button { display:block; width:100%; height:46px; margin-bottom:5px; padding:0 14px; background:var(--piece); font-size:21px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .spot-ask .quiet { background:var(--off); color:var(--off-text) }
+.place-open { display:grid; grid-template-columns:3fr 2fr; gap:6px; margin-bottom:6px }
+.place-open button,.place-head button { height:50px; background:var(--off); color:var(--off-text); font-size:21px; font-weight:700; text-align:center }
+.place-head { display:flex; gap:6px; position:sticky; top:0; padding-bottom:6px; background:var(--back); z-index:1 }
+.place-head button { flex:none; padding:0 18px }
+.place-head .main-one { background:var(--on); color:var(--on-text) }
+.place-path { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; padding:0 8px; line-height:1.05 }
+.place-path b,.place-path span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.place-path b { font-size:23px; font-weight:800 }
+.place-path span { font-size:15px; opacity:.7 }
+.place-tiles { display:grid; grid-template-columns:1fr 1fr; gap:6px }
+.place-tile { height:62px; background:var(--piece); padding:0 14px; display:flex; flex-direction:column; justify-content:center; min-width:0 }
+.place-tile b { font-size:23px; font-weight:700; line-height:1.1 }
+.place-tile span { font-size:16px; opacity:.7 }
+.spot-none { padding:10px 4px; font-size:19px; opacity:.8 }
+.looking #spot-acts { display:none }
+#spots.looking #spot-list { bottom:12px }
+.tall #spots.looking #way,.tall #spots.looking .head,.tall #spots.looking .wedge { display:none }
+.tall #spots.looking #spot-list { top:14px }
+.finds .spot { height:50px }
+.bar .finds.short,.wide .finds.short { display:grid; grid-template-columns:1fr 1fr; gap:5px; max-height:104px; overflow:hidden; margin-bottom:6px }
+.bar .finds.short .spot,.wide .finds.short .spot { margin:0; min-width:0 }
 .bar #spots .wedge,.bar #spots .head { display:none }
 .bar #way { left:26px; right:auto; width:236px; top:14px; height:262px; flex-direction:column; gap:12px; text-align:center }
 .bar #way .dial { width:132px }

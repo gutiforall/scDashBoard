@@ -71,10 +71,17 @@
     "Land at a place with a name, touch Update position, and look here again.": "Aterriza en un sitio con nombre, toca Actualizar posici\u00f3n y vuelve aqu\u00ed.",
     "Asking the game\u2026": "Preguntando al juego\u2026", "No answer: type /showlocation": "El juego no contesta: escribe /showlocation en el chat", "Off in SETTINGS: Find me with /showlocation": "Apagado en SETTINGS: Find me with /showlocation", "The arrow works on this planet now": "Ya hay flecha en este planeta",
     "You are in space, far from everything": "Est\u00e1s en el espacio, lejos de todo", "Not saved: only on a planet or a moon": "No guardado: solo en un planeta o luna", "Not saved: the game's places are not read yet": "No guardado: a\u00fan se est\u00e1n leyendo los sitios del juego", "Ask the game where you are first": "Primero toca Actualizar posici\u00f3n",
+    "Outpost": "Puesto", "Camp": "Campamento", "Homes": "Viviendas", "Outlaw cache": "Escondite de forajidos", "Security post": "Puesto de seguridad",
+    "Survey site": "Zona de prospecci\u00f3n", "Science site": "Centro cient\u00edfico", "Construction site": "Obra", "Compound": "Complejo", "Farm": "Granja",
+    "Comms site": "Comunicaciones", "Site": "Lugar", "Depot": "Dep\u00f3sito", "Moisture farm": "Granja de humedad", "Landing zone": "Zona de aterrizaje",
+    "Saved by you": "Guardado por ti", "Explore places": "Explorar sitios", "Search": "Buscar", "Name of the place": "Nombre del sitio", "Reading the places\u2026": "Leyendo los sitios\u2026",
+    "No place with that name": "Ning\u00fan sitio se llama as\u00ed", "Which system?": "\u00bfQu\u00e9 sistema?", "1 place": "1 sitio", "and 1 moon": "y 1 luna", "Nothing here yet: save the first one": "Nada todav\u00eda: guarda t\u00fa el primero",
+    "The game's places are not read yet: open the game once with the program on": "A\u00fan no se han le\u00eddo los sitios: abre el juego una vez con el programa puesto", "The list of places has changed: look for it again": "La lista de sitios ha cambiado: b\u00fascalo otra vez", "Get the arrow on this planet first": "Activa antes la flecha en este planeta",
     "that is not there any more": "Eso ya no est\u00e1", Base: "Base", Mine: "Mina", Cave: "Cueva", Loot: "Bot\u00edn", Ambush: "Emboscada", "Enemy base": "Base enemiga", "Meeting point": "Punto de reuni\u00f3n",
   };
   const FORMS = [
     [/^Spot (\d+)$/, "Sitio $1"], [/^(\d+)\u00b0 to the (right|left)$/, (_, n, side) => `${n}\u00b0 a la ${side === "right" ? "derecha" : "izquierda"}`], [/^Heading (.+)$/, "Rumbo $1"], [/^It is on (.+)$/, "Est\u00e1 en $1"], [/^Read now$/, "Le\u00eddo ahora"], [/^Read (\d+) (s|min|h) ago$/, "Le\u00eddo hace $1 $2"],
+    [/^(\d+) places$/, "$1 sitios"], [/^and (\d+) moons$/, "y $1 lunas"], [/^(\d+) more: write a part of the name$/, "Hay $1 m\u00e1s: escribe parte del nombre"],
     [/^The arrow is exact on (.+) now$/, "Flecha afinada en $1"], [/^Saved, and the arrow is exact on (.+) now$/, "Guardado, y flecha afinada en $1"],
     [/^Saved, you go back to it: (.+)$/, (_, name) => `Guardado: ${translate(name)}`], [/^Saved until the app closes: (.+)$/, (_, name) => `Guardado hasta cerrar el programa: ${translate(name)}`], [/^You are on (.+)$/, "Est\u00e1s en $1"], [/^You are (?:at )?(.+)$/, (_, name) => `Est\u00e1s ${/^(near|about|\d)/.test(name) ? "" : "en "}${translate(name)}`],
     [/^(about )?([\d.,]+) (k?m) from (.+)$/, (_, about, n, unit, name) => `a ${about ? "unos " : ""}${number(n)} ${unit} de ${name}`], [/^near (.+)$/, "cerca de $1"],

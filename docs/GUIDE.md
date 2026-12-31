@@ -648,6 +648,9 @@ are its own; `⋯` names it or deletes it. On a planet that nobody has measured 
 arrow on this planet* lists the places as far north as your last reading, and you say at which one you were.
 Standing still at a place that the telemetry names, a reading by the middle of it does that by itself, where the turn
 of the planet is not known or is a rough one, and says so; a button lets you put it right if it took one place for another.
+*Explore places* has the ones of the game's files: the system, the planet, its moons, and the places of each, with how far
+they are when you are on it; *Search* finds one by a part of its name. Touch it, and the arrow goes there: on a planet
+whose turn is a rough one it may be some kilometres off. The stations are not there, for they are in orbit.
 *My panel* has the arrow as a piece. *Simulate*, in Group, shows it without the game.
 
 **My panel** is the page that you arrange: on a touch bar it begins with the ship, the buttons and

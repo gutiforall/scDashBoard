@@ -30,6 +30,7 @@ from ..overlay.state import MENU_SHARD
 from ..services.capture import REPLAY_KEY
 from .door import Door, new_code, new_secret
 from .demo import Demo
+from .directory import Directory
 from .group import Group
 from .instruments import more
 from .layouts import layouts
@@ -112,6 +113,7 @@ class WebPanel:
         self._talk = Talk(say)   # what is said in the group
         self._locate, self._pointed = locate, threading.Event()  # asks the game where one is (services.locate), and whether it has said it
         self._spots = spots  # the saved spots (services.saved_spots), or None
+        self._directory = Directory(places, spots)  # the places that one looks for in LOCATIONS
         self._demo = None  # the made-up group, while it is on
         self._group_said = group  # gives what the group last told (AppServices)
         self._shard = ""  # the server where the player is, to tell who is in another
@@ -210,7 +212,7 @@ class WebPanel:
         port = port if isinstance(port, int) and not isinstance(port, bool) and 0 <= port <= 65535 else 8765
         self._server = WebServer(self._folder, port, self._door, self.look, self._press,
                                  names=(socket.gethostname(),), on_mouse=self.screen.toggle_mouse,
-                                 on_wing=self._wing, on_say=self._say, on_meet=self._meet, on_mode=self._set_mode, on_locate=self._where_am_i, on_spots=self._spot, on_groups=self._rooms, on_layout=lambda data: layouts(self._config, data),
+                                 on_wing=self._wing, on_say=self._say, on_meet=self._meet, on_mode=self._set_mode, on_locate=self._where_am_i, on_spots=self._spot, on_groups=self._rooms, on_places=self._directory.asked, on_layout=lambda data: layouts(self._config, data),
                                  **({"art": self._keeper.drawing} if self._keeper is not None else {}))
         self._server.start()  # raises OSError when another program has the port
         self._subs = [

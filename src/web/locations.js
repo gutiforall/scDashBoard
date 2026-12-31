@@ -1,6 +1,7 @@
 "use strict";
 /* LOCATIONS: the spots that one saves, and the way back to one of them (helpers.web.locations). On one side the arrow
-   and how far it is, on the other the list, and two buttons. Loaded after the group, whose keys it writes with. */
+   and how far it is, on the other the list, and two buttons. And the places of the game's files, to go to one of them:
+   by system, planet and moon, or by writing its name. Loaded after the group, whose keys it writes with. */
 (() => {
 const READY = ["Base", "Mine", "Cave", "Loot", "Ambush", "Enemy base", "Ship", "Meeting point"];
 const touch = (el, act) => { el.addEventListener("click", act); return el; };
@@ -38,7 +39,7 @@ function wayOf(box) {
     const [figure, unit] = way && way.far ? way.far.split(" ") : ["", ""];
     say(far, !way ? "" : way.tone === "here" ? "HERE" : figure, way && way.tone === "here" ? "" : unit);
     say(says, !way ? spots.list.length ? "Touch one of the list and the arrow takes you there." : "Save where you are, and the arrow brings you back whenever you want."
-      : way.elsewhere ? `It is on ${way.planet}` : way.tone === "wait" ? "Touch Update position to know how far it is" : way.tone === "here" ? "You have arrived"
+      : way.elsewhere ? `It is on ${way.planet}` : way.tone === "wait" && spots.ask && !spots.ask.known ? "Get the arrow on this planet first" : way.tone === "wait" ? "Touch Update position to know how far it is" : way.tone === "here" ? "You have arrived"
       : way.lost ? "Old figure: touch Update position" : way.old ? "Touch Update position: it has been a long way" : turn === 0 ? "Straight on" : turn != null ? `${Math.abs(turn)}\u00b0 to the ${turn > 0 ? "right" : "left"}`
       : spots.ask && !spots.ask.known ? "No arrow on this planet yet" : way.heading ? `Heading ${way.heading}` : way.since ? `Read ${way.since}` : "");
   };
@@ -51,7 +52,7 @@ const ask = touch(make("button", "Update position"), () => post({ do: "ask" }));
 const says = make("div", "", "spot-says");
 acts.append(save, ask);
 $("spots").append(says);
-let last = null, doing = null, was = "", sure = false, fars = {};  // doing: null, or {what: "one" | "write" | "where", id}
+let last = null, doing = null, was = "", sure = false, fars = {};  // doing: null, or {what: "one" | "write" | "where" | "explore" | "search", id}
 const again = () => { was = ""; if (last) showSpots(last); };
 const back = () => { doing = null; sure = false; again(); };
 
@@ -80,6 +81,113 @@ function where(asked) {
   box.append(touch(make("button", "Back", "quiet"), back));
   return box;
 }
+/* ---- the places of the game: a system, a planet with its moons, one of them, and the place ---- */
+const MOST = 150;
+let places = null, asked = false, aways = {}, awaysOf = "", at = {};  // at: {system, planet, body}, as far as one has gone in
+const fetched = what => fetch("places", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(what) }).then(answer => answer.ok ? answer.json() : null).catch(() => null);
+async function explore(what) {
+  doing = { what, entry: { title: "Name of the place", value: "", most: 40, secret: false, does: "Search", small: false, seen: true } };
+  again();
+  if (asked) return;
+  asked = true;
+  const found = await fetched({});
+  asked = false;
+  if (!found) return note("Cannot reach the PC");
+  places = found.systems;
+  again();
+  if (what === "search" && last.spots.on) measure(last.spots.on);
+}
+async function measure(body) {
+  if (awaysOf !== body) aways = {};
+  awaysOf = body;
+  const found = await fetched({ body });
+  if (found && awaysOf === body) { aways = found.far || {}; again(); }
+}
+const bodies = () => (places || []).flatMap(system => system.planets.flatMap(planet => planet.bodies.map(body => ({ system, planet, body }))));
+const plain = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const metres = far => far ? parseFloat(far.replace(/,/g, "")) * (/ km$/.test(far) ? 1000 : 1) : Infinity;
+const saved = body => last.spots.list.filter(spot => spot.body === body.id).map(spot => ({ spot: spot.id, name: spot.name, kind: "Saved by you", area: "", body, far: spot.far }));
+const known = body => body.places.map(([number, name, kind, area, english]) => ({ number, name, kind, area, english, body, far: awaysOf === body.id ? aways[number] || "" : "" }));
+const inOrder = (a, b) => (b.spot != null) - (a.spot != null) || (metres(a.far) - metres(b.far) || 0) || a.name.localeCompare(b.name, undefined, { numeric: true });
+function placeRow(one, whole) {
+  const line = make("div", "", "spot"), words = make("button", "", "spot-words"), under = make("span");
+  if (whole) under.append(make("i", one.body.name, "given"), " \u00b7 ");
+  under.append(make("i", one.kind));
+  if (one.area) under.append(" \u00b7 ", make("i", one.area, "given"));
+  words.append(make("b", one.name, one.spot != null ? own(one.name) : "given"), under);
+  touch(words, async () => {
+    const went = await post(one.spot != null ? { do: "go", id: one.spot } : { do: "to", id: one.number, name: one.name });
+    if (went) back(); else if (one.spot == null) explore(doing.what);
+  });
+  line.append(words, make("em", one.far, "spot-far"));
+  return line;
+}
+function find(text) {
+  const words = plain(text).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const here = last.spots.on, out = [];
+  for (const { body } of bodies()) for (const one of [...saved(body), ...known(body)]) {
+    const name = plain(`${one.name} ${one.english || ""}`), all = `${name} ${plain(body.name)} ${plain(one.area)}`;
+    if (!words.every(word => all.includes(word))) continue;
+    out.push([(name.startsWith(words[0]) ? 0 : name.includes(" " + words[0]) ? 1 : name.includes(words[0]) ? 2 : 3) + (body.id === here ? 0 : .5), one]);
+  }
+  return out.sort((a, b) => a[0] - b[0] || inOrder(a[1], b[1])).map(([, one]) => one);
+}
+const more = (rows, all) => all > rows.length ? [...rows, make("p", `${all - rows.length} more: write a part of the name`, "spot-none")] : rows;
+function searching() {
+  const entry = doing.entry, found = entry.found = make("div", "", "finds" + (entry.done || !SCREEN ? "" : " short"));
+  let shown = null;
+  entry.typing = text => {
+    if (text === shown) return;
+    shown = text;
+    const those = find(text);
+    found.replaceChildren(...those.length ? (entry.done || !SCREEN ? more : rows => rows)(those.slice(0, entry.done || !SCREEN ? MOST : 4).map(one => placeRow(one, true)), those.length)
+      : [make("p", !places ? "Reading the places\u2026" : text.trim() ? "No place with that name" : "Jumptown, Shubin, 056\u2026", "spot-none")]);
+  };
+  const box = groupKit.writer([], entry, () => { entry.done = true; again(); }, back);
+  entry.typing(entry.value);
+  if (entry.done && SCREEN) {  // the keys leave their room to what was found, until the name is touched
+    box.querySelector(".keys").remove();
+    touch(box.querySelector(".typed b"), () => { entry.done = false; again(); });
+  }
+  return box;
+}
+function tile(name, under, act, given = true) {
+  const button = make("button", "", "place-tile");
+  button.append(make("b", name, given ? "given" : ""), make("span", under));
+  return touch(button, act);
+}
+function exploring() {
+  const into = to => { at = to; if (at.body) measure(at.body); again(); };
+  const all = bodies(), here = all.find(one => one.body.id === last.spots.on), now = at.body && all.find(one => one.body.id === at.body);
+  const system = (places || []).find(one => one.id === at.system), planet = system && system.planets.find(one => one.id === at.planet);
+  const head = make("div", "", "place-head"), path = make("div", "", "place-path");
+  const up = () => at.body && planet.bodies.length > 1 ? into({ system: at.system, planet: at.planet }) : at.planet && system.planets.length > 1 ? into({ system: at.system }) : at.system ? into({}) : back();
+  path.append(make("b", now ? now.body.name : planet ? planet.name : system ? system.name : "", "given"));
+  if (now || planet) path.append(make("span", [system.name, ...now && now.body !== planet.bodies[0] ? [planet.name] : []].join(" \u203a "), "given"));
+  if (!system) path.replaceChildren(make("b", "Which system?", "asks"));
+  head.append(touch(make("button", "Back"), up), path, touch(make("button", "Search", "main-one"), () => explore("search")));
+  if (!places || !places.length) return [head, make("p", places ? "The game's places are not read yet: open the game once with the program on" : "Reading the places\u2026", "spot-none")];
+  const count = many => many === 1 ? "1 place" : `${many} places`, sum = some => some.reduce((n, body) => n + body.places.length + saved(body).length, 0);
+  if (now) {
+    const those = [...saved(now.body), ...known(now.body)].sort(inOrder);
+    return [head, ...those.length ? more(those.slice(0, MOST).map(one => placeRow(one)), those.length) : [make("p", "Nothing here yet: save the first one", "spot-none")]];
+  }
+  const tiles = make("div", "", "place-tiles");
+  const enter = (system, planet) => planet.bodies.length > 1 ? into({ system: system.id, planet: planet.id }) : into({ system: system.id, planet: planet.id, body: planet.bodies[0].id });
+  if (planet) tiles.append(...planet.bodies.map(body => tile(body.name, body.id === last.spots.on ? "You are here" : count(sum([body])), () => into({ ...at, body: body.id }))));
+  else if (system) tiles.append(...system.planets.map(one => tile(one.name, one.bodies.length > 1 ? one.bodies.length === 2 ? "and 1 moon" : `and ${one.bodies.length - 1} moons` : count(sum(one.bodies)), () => enter(system, one))));
+  else {
+    if (here) tiles.append(tile(here.body.name, "You are here", () => into({ system: here.system.id, planet: here.planet.id, body: here.body.id })));
+    tiles.append(...places.map(one => tile(one.name, count(sum(one.planets.flatMap(planet => planet.bodies))), () => one.planets.length > 1 ? into({ system: one.id }) : enter(one, one.planets[0]))));
+  }
+  return [head, tiles];
+}
+function opening() {
+  const box = make("div", "", "place-open");
+  box.append(touch(make("button", "Explore places"), () => { at = {}; explore("explore"); }), touch(make("button", "Search"), () => explore("search")));
+  return box;
+}
 function showSpots(next) {
   last = next;
   const spots = next.spots;
@@ -89,21 +197,32 @@ function showSpots(next) {
   toggle(save, "busy", spots.busy);
   toggle(ask, "busy", spots.busy);
   const one = doing && spots.list.find(spot => spot.id === doing.id);
-  if (doing && (doing.what === "where" ? !spots.ask : !one)) doing = null;
-  const key = JSON.stringify([doing && [doing.what, doing.id], sure, doing && doing.what === "write" ? 0 : spots.list.map(({ far, ...rest }) => rest), spots.ask]);
+  const looks = doing && ["explore", "search"].includes(doing.what);
+  if (doing && !looks && (doing.what === "where" ? !spots.ask : !one)) doing = null;
+  const key = JSON.stringify([doing && [doing.what, doing.id], sure, looks || doing && doing.what === "write" ? 0 : [spots.list.map(({ far, ...rest }) => rest), spots.ask, spots.way && spots.way.id === 0 && spots.way.name]]);
   for (const { id, far } of spots.list) if (fars[id]) say(fars[id], far);  // in its place: a finger may be on the row
   if (key === was) return;
   was = key;
   fars = {};
-  toggle($("spots"), "writing", doing && doing.what === "write");
-  if (doing && doing.what === "write") {
+  toggle($("spots"), "writing", doing && (doing.what === "write" || doing.what === "search"));
+  toggle($("spots"), "looking", doing && doing.what === "explore");
+  if (looks) list.replaceChildren(...doing.what === "search" ? [searching()] : exploring());
+  else if (doing && doing.what === "write") {
     const written = name => { if (name.trim()) post({ do: "rename", id: doing.id, name }); back(); };
     list.replaceChildren(groupKit.writer(READY, doing.entry, written, back));
   } else if (doing && doing.what === "one") list.replaceChildren(details(one));
   else if (doing) list.replaceChildren(where(spots.ask));
   else {
     const top = list.scrollTop;
-    list.replaceChildren(...spots.ask ? [touch(make("button", spots.ask.known === "taught" ? "Not made exact at the right place?" : spots.ask.known ? "Make the arrow exact here" : "Get the arrow on this planet", "spot-hint"), () => { doing = { what: "where" }; again(); })] : [], ...spots.list.map(row));
+    const aim = spots.way && spots.way.id === 0 ? spots.way : null, goes = [];
+    if (aim) {
+      const line = make("div", "", "spot chosen"), words = make("button", "", "spot-words"), under = make("span");
+      under.append(make("i", aim.planet, "given"));
+      words.append(make("b", aim.name, "given"), under);
+      line.append(touch(words, () => post({ do: "stop" })), touch(make("button", "\u2715", "spot-more"), () => post({ do: "stop" })));
+      goes.push(line);
+    }
+    list.replaceChildren(opening(), ...goes, ...spots.ask ? [touch(make("button", spots.ask.known === "taught" ? "Not made exact at the right place?" : spots.ask.known ? "Make the arrow exact here" : "Get the arrow on this planet", "spot-hint"), () => { doing = { what: "where" }; again(); })] : [], ...spots.list.map(row));
     list.scrollTop = top;
   }
 }

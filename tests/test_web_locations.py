@@ -7,6 +7,7 @@ Run from the project root:  .venv\Scripts\python.exe -B tests\test_web_locations
 """
 
 import sys
+import tempfile
 import time
 import types
 from pathlib import Path
@@ -99,7 +100,7 @@ playing = lambda: ""  # noqa: E731
 
 # --- saving with a finger, and going back
 spots, bus, asked, clock = made(Turns())
-same("with nothing saved there is nothing", told(spots), {"note": "", "busy": False, "way": None, "list": [], "ask": None})
+same("with nothing saved there is nothing", told(spots), {"note": "", "busy": False, "way": None, "list": [], "ask": None, "on": ""})
 same("in a menu the game is not asked", (do(spots, {"do": "save"}, lambda: "not playing"), asked), ("not playing", []))
 same("a touch on Save is taken", do(spots, {"do": "save"}, playing), "")
 until(lambda: asked)
@@ -212,6 +213,46 @@ turns = Unknown()
 turns.learn("Nyx1", KNOWN["Nyx1"]._replace(degrees=100.0))
 stood(turns)
 same("nor over one that was measured", turns.of("Nyx1").degrees, 100.0)
+
+# --- the places of the game's files
+from helpers.web import directory  # noqa: E402
+
+MOONS = Atlas({"version": VERSION, "archive": {"size": 1, "modified": 2, "build": "9", "language": "english"},
+               "bodies": [["Nyx1", "Nyx I", "nyx", 1000.0, 2.48, None, "", list(NYX)], ["Stanton3", "ArcCorp", "stanton", 800.0, 3.1, None, "", [1.0, 2.0, 3.0]],
+                          ["Stanton3b", "Wala", "stanton", 283.0, 6.3, None, "", [4.0, 5.0, 6.0]], ["Pyro5b", "Vatra", "pyro", 365.0, 3.4, None, "", [7.0, 8.0, 9.0]]],
+               "places": [["a", "Baijini Point", "Station", "", "Stanton3", 1.0, 900.0, 1.0, ""], ["b", "Area 056", "Outpost", "", "Stanton3b", 116.0, -50.0, 253.0, ""]]})
+tree = directory.of(MOONS)
+same("by system, and each planet with its moons", [(system["name"], [(planet["name"], [body["name"] for body in planet["bodies"]]) for planet in system["planets"]]) for system in tree["systems"]],
+     [("Nyx", [("Nyx I", ["Nyx I"])]), ("Pyro", [("Vatra", ["Vatra"])]), ("Stanton", [("ArcCorp", ["ArcCorp", "Wala"])])])
+same("the places by their number, without the stations", [body["places"] for body in tree["systems"][2]["planets"][0]["bodies"]], [[], [[1, "Area 056", "Outpost", "", ""]]])
+same("with no atlas there is nothing", directory.Directory(lambda: None, None).asked({}), {"made": "", "systems": []})
+turns = Unknown()
+turns.learn("Nyx1", KNOWN["Nyx1"])
+spots, bus, asked, clock = made(turns)
+asks = directory.Directory(lambda: Finder(ATLAS), spots)
+same("how far they are, of the planet where one is not", (asks.asked({"body": "Nyx1"}), asks.asked({"body": "Pyro1"})), ({"far": {}}, {"far": {}}))
+bus.say(HUB)
+same("... and of the one where one is", [asks.asked({"body": "Nyx1"})["far"][number] for number in (0, 1)], ["0 m", "154 km"])
+same("to one of them", (do(spots, {"do": "to", "id": 1, "name": "Martucci's"}, playing), (lambda way: (way["id"], way["name"], way["planet"], way["far"]))(told(spots)["way"]), told(spots)["list"]), ("", (0, "Martucci's", "Nyx I", "154 km"), []))
+bus.say(MARTUCCI)
+same("... and there", told(spots)["way"]["tone"], "here")
+same("with another name the number is of another list", (do(spots, {"do": "to", "id": 1, "name": "Else"}, playing) != "", do(spots, {"do": "to", "id": 99, "name": "x"}, playing) != "", told(spots)["way"]["name"]), (True, True, "Martucci's"))
+do(spots, {"do": "stop"}, playing)
+same("and to none", told(spots)["way"], None)
+spots, bus, asked, clock = made(Unknown())
+bus.say(HUB)
+do(spots, {"do": "to", "id": 1, "name": "Martucci's"}, playing)
+same("where nobody knows how the planet turns there is no distance to it", (told(spots)["way"]["tone"], told(spots)["way"]["far"]), ("wait", ""))
+with tempfile.TemporaryDirectory() as folder:
+    where = Path(folder) / "spots.json"
+    turns, bus = Unknown(), Bus()
+    turns.learn("Nyx1", KNOWN["Nyx1"])
+    one = SavedSpots(bus, {}, lambda: Finder(ATLAS), turns, lambda **how: "", file=where)
+    one.go_to(1, "Martucci's")
+    again = SavedSpots(bus, {}, lambda: Finder(ATLAS), turns, lambda **how: "", file=where)
+    same("it is there the next time that the app starts", (again.chosen.name, again.chosen.km == one.chosen.km, again.all), ("Martucci's", True, []))
+    again.halt()
+    same("... unless one stopped", SavedSpots(bus, {}, lambda: Finder(ATLAS), turns, lambda **how: "", file=where).chosen, None)
 
 # --- the made-up ones
 now = [100.0]
