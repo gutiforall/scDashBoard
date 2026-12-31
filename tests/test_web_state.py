@@ -174,6 +174,10 @@ def left_out():
 
 
 def no_data():
+    def height(metres):
+        return shown(ship_frame(lambda frame: frame["vehicle"]["state"]["flight"]["instruments"].update(radar_altitude=metres)))["ship"]["altitude"]
+    same("in space there is no altitude, whatever the radar says", [height(metres) for metres in (0.0, 240.0, 420000.0, 96915825000.0)], [0.0, 240.0, 420000.0, None])
+
     for bad in (NO_DATA, "NaN", "Infinity", "-Infinity", float("nan"), float("inf"), "some text"):
         def spoil(frame, bad=bad):
             state = frame["vehicle"]["state"]

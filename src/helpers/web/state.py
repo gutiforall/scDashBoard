@@ -87,6 +87,15 @@ def _round_in(message, key):
     return None if number is None else round(number)
 
 
+HIGHEST_M = 1e6  # over a planet: farther, the radar says how far something is that nobody is flying to
+
+
+def _height(instruments):
+    """The altitude, or None in space: near Wala it was 96,915,825 km (the user's panel, 2026-12-31)."""
+    metres = _reading(instruments, "radar_altitude")
+    return metres if metres is not None and metres < HIGHEST_M else None
+
+
 def _reading(message, key):
     """A key of a message that is there: the figure, 0 when proto3 leaves it
     out, None when what comes is no figure (helpers.overlay.state's own rule)."""
@@ -458,7 +467,7 @@ class PageState:
         return {"name": (v.get("name") or "").strip() or ship_name(v.get("class_name")),
                 "class": v.get("class_name") or "",
                 "hull": _hundred(figure(v.get("health"))),
-                "altitude": _reading(instruments, "radar_altitude") if instruments is not None else None,
+                "altitude": _height(instruments) if instruments is not None else None,
                 "climb": _reading(instruments, "vertical_speed_indicator") if instruments is not None else None,
                 "landed": bool(flight_state.get("is_landed")),
                 "mode": mode,
