@@ -245,8 +245,8 @@ do(spots, {"do": "stop"}, playing)
 same("and to none", told(spots)["way"], None)
 known = Atlas({"version": VERSION, "archive": {"size": 1, "modified": 2, "build": "9", "language": "english"}, "bodies": [["Nyx1", "Nyx I", "nyx", 1000.0, 2.48000002, None, "", list(NYX)]],
                "places": [["a", "Nam's Hub", "Outpost", "", "Nyx1", *AT_HUB, ""], ["b", "Martucci's", "Outpost", "", "Nyx1", *AT_MARTUCCI, ""], ["c", "Far South", "Outpost", "", "Nyx1", *SOUTH, ""], ["", "Cave", "Cave", "", "Nyx1", *AT_MARTUCCI, ""]],
-               "marks": {"a": ["isScannable"], "b": ["hideInStarmap"], "c": []}})
-same("where one can jump to: the files say it, or nothing", [known.jump(place) for place in known.places], [True, False, True, None])
+               "marks": {"a": ["type", "quantumTravelData"], "b": ["type"], "c": ["quantumTravelData", "hideInStarmap"]}})
+same("where one can jump to: the files say it, or nothing", [known.jump(place) for place in known.places], [True, False, False, None])
 turns, bus, clock = Unknown(), Bus(), Clock()
 turns.learn("Nyx1", KNOWN["Nyx1"])
 spots = SavedSpots(bus, {}, lambda: Finder(known), turns, lambda **how: "", clock=clock)

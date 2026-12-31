@@ -18,7 +18,8 @@ MADE_OF = ("size", "modified", "language")  # what tells the game that it was ma
 
 
 AROUND_MADE = 3  # how what goes round each star, and what is said of each place, is made: an atlas with another one is made again
-NO_JUMP = {"hideInStarmap", "hideInWorld", "blockTravel"}  # said of a place that the quantum drive does not go to
+JUMP, HIDDEN = "quantumTravelData", {"hideInStarmap", "hideInWorld", "blockTravel"}  # said of a place: the quantum drive goes there, and it is not
+# to be seen. Of the drug labs of Stanton, that have no jump point (the user, 2026-12-31), only the first is missing.
 
 # How far the game has each system turned, in degrees, from where its own files put things. Pyro's,
 # with the user at Fuego's only outpost on 2026-12-30: the reading fell 120 m from the middle of it, and
@@ -110,7 +111,7 @@ class Atlas:
     def jump(self, place) -> "bool | None":
         """Whether the quantum drive goes to that place, by what the game's files say of it; None when they say nothing."""
         said = self._marks.get(place.id)
-        return None if said is None or place.kind == "Station" else not said & NO_JUMP
+        return None if said is None or place.kind == "Station" else JUMP in said and not said & HIDDEN
 
     @classmethod
     def load(cls, path) -> "Atlas | None":
