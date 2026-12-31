@@ -13,6 +13,7 @@ from ..atlas.spots import far
 NOTHING = {"note": "", "busy": False, "way": None, "list": [], "ask": None, "on": ""}
 NO_SUCH = "that is not there any more"
 NAME_MAX = 60
+NEAR_KM = 20.0  # so near nobody jumps
 
 
 def _way(line, spot) -> "dict | None":
@@ -30,11 +31,24 @@ def _way(line, spot) -> "dict | None":
             "elsewhere": line.tone == "wait" and line.right.startswith("is ")}
 
 
+def _route(spots) -> "dict | None":
+    """From where to fly to the chosen spot, for whoever is further from it than that."""
+    route, spot = spots.route(), spots.chosen
+    if route is None or spot is None:
+        return None
+    away = spots.far_chosen()
+    if away is not None and away <= max(route.km, NEAR_KM):
+        return None
+    return {"name": route.name, "far": far(route.km), "heading": "" if route.heading is None else f"{route.heading:03d}\u00b0", "direct": route.direct}
+
+
 def told(spots, here=None) -> dict:
     """What the page shows. `here` is where the telemetry has the player (helpers.atlas.spots.Spot), or None."""
     chosen, away = spots.chosen, spots.distances()
     way = _way(spots.way(here.body if here is not None else ""), chosen) if chosen is not None else None
     ask = spots.untold(here.name if here is not None else "")
+    if way is not None:
+        way["route"] = _route(spots)
     return {"note": spots.note, "busy": spots.busy, "way": way,
             "on": here.body if here is not None else "",
             "list": [{"id": spot.ident, "name": spot.name, "planet": spot.planet, "body": spot.body, "far": far(away[spot.ident]) if spot.ident in away else "", "chosen": chosen is not None and spot.ident == chosen.ident}
@@ -97,7 +111,7 @@ class MadeUp:
             turn = round(74 * math.exp(-at / 9) * math.cos(at / 5) / 2) * 2
             here = left < .1
             way = {"id": self._chosen, "name": name, "planet": planet, "tone": "here" if here else "way", "turn": None if left < .3 else turn if abs(turn) > 2 else 0,
-                   "far": "" if here else f"~{far(left)}", "since": "", "heading": "", "old": False, "lost": False, "elsewhere": False}
+                   "far": "" if here else f"~{far(left)}", "since": "", "heading": "", "old": False, "lost": False, "elsewhere": False, "route": None if self._chosen else {"name": "ArcCorp Mining Area 141", "far": "146 km", "heading": "319\u00b0", "direct": False}}
         return {"note": note, "busy": False, "way": way, "ask": None, "on": "Stanton2b",
                 "list": [{"id": ident, "name": name, "planet": planet, "body": "Stanton2b", "far": far(self._left(ident)), "chosen": ident == self._chosen} for ident, (name, planet, _km) in sorted(self._spots.items(), reverse=True) if ident]}
 

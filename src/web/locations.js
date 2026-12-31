@@ -200,7 +200,7 @@ function showSpots(next) {
   const one = doing && spots.list.find(spot => spot.id === doing.id);
   const looks = doing && ["explore", "search"].includes(doing.what);
   if (doing && !looks && (doing.what === "where" ? !spots.ask : !one)) doing = null;
-  const key = JSON.stringify([doing && [doing.what, doing.id], sure, looks || doing && doing.what === "write" ? 0 : [spots.list.map(({ far, ...rest }) => rest), spots.ask, spots.way && spots.way.id === 0 && spots.way.name]]);
+  const key = JSON.stringify([doing && [doing.what, doing.id], sure, looks || doing && doing.what === "write" ? 0 : [spots.list.map(({ far, ...rest }) => rest), spots.ask, spots.way && spots.way.id === 0 && spots.way.name, spots.way && spots.way.route]]);
   for (const { id, far } of spots.list) if (fars[id]) say(fars[id], far);  // in its place: a finger may be on the row
   if (key === was) return;
   was = key;
@@ -222,6 +222,14 @@ function showSpots(next) {
       words.append(make("b", aim.name, "given"), under);
       line.append(touch(words, () => post({ do: "stop" })), touch(make("button", "\u2715", "spot-more"), () => post({ do: "stop" })));
       goes.push(line);
+    }
+    const route = spots.way && spots.way.route;
+    if (route) {
+      const box = make("div", "", "route"), jump = make("p"), fly = make("p");
+      jump.append(make("b", "1"), make("span", route.direct ? "It has a jump point: jump to" : "Jump to"), " ", make("strong", route.name, "given"));
+      fly.append(make("b", "2"), make("span", "Touch Update position near the ground, and fly"), " ", make("strong", route.far, "spot-far"), ...route.heading ? [" ", make("span", `heading ${route.heading}`)] : []);
+      box.append(jump, ...route.direct ? [] : [fly]);
+      goes.push(box);
     }
     list.replaceChildren(opening(), ...goes, ...spots.list.length ? [make("p", "Your saved locations", "spot-title")] : [], ...spots.ask ? [touch(make("button", spots.ask.known === "taught" ? "Not made exact at the right place?" : spots.ask.known ? "Make the arrow exact here" : "Get the arrow on this planet", "spot-hint"), () => { doing = { what: "where" }; again(); })] : [], ...spots.list.map(row));
     list.scrollTop = top;

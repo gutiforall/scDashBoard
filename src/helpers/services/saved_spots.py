@@ -94,6 +94,16 @@ class Saved(NamedTuple):
     km: tuple | None = None
 
 
+class Route(NamedTuple):
+    """How to get to a spot of a planet from space: the place to jump to, and from there how far, and the heading of the
+    game's compass, or None where nobody knows how the planet turns; `direct` when the jump ends there."""
+
+    name: str
+    km: float
+    heading: int | None
+    direct: bool
+
+
 class Line(NamedTuple):
     """What the overlay says of the way back: a name, how much to turn or else the heading, and
     how far; `tone` is "way", "here", "wait" (there is no reading that serves) or "note" (what a
@@ -157,6 +167,7 @@ class SavedSpots:
         self._heard = threading.Event()
         self._subscriptions = []
         self._asked = None, None         # what `untold` was asked, and what it said: the web panel asks ten times a second
+        self._routed = None, None        # what `route` was asked, and what it said
         self.busy = False                # the game is being asked
         self.answer_s = ANSWER_S
         self._load()
@@ -550,6 +561,29 @@ class SavedSpots:
         key = words(self._config.get("keys.locate", ""))
         return Line(f"{spot.name}, {spot.planet}", "", f"press {key}" if key else "type /showlocation", "wait")
 
+    def route(self) -> "Route | None":
+        """To the chosen spot from afar: many places have no jump point (the user, 2026-12-31: "hay que dar instrucciones
+        de donde se salta y luego las direcciones volando manual"). None when the game's files do not say who has one."""
+        spot, finder = self.chosen, self._places()
+        planet = finder.atlas.bodies.get(spot.body) if spot is not None and finder is not None else None
+        turn = self._turns.of(spot.body) if planet is not None else None
+        asked = spot, finder, turn
+        if self._routed[0] != asked:
+            self._routed = asked, self._work_out(finder.atlas, planet, spot, turn) if planet is not None else None
+        return self._routed[1]
+
+    @staticmethod
+    def _work_out(atlas, planet, spot, turn) -> "Route | None":
+        km = spot.km or on_body(planet, turn, spot.point, spot.at)
+        if km is None:
+            return None
+        there = Spot(spot.body, "", km)
+        away = [(gap, place) for gap, place in ((surface_km(atlas, there, place), place) for place in atlas.places if place.body == spot.body and any(place.km) and atlas.jump(place)) if gap is not None]
+        gap, place = min(away, key=lambda one: one[0], default=(None, None))
+        if place is None:
+            return None
+        return Route(place.name, gap, None if gap < NEAR_KM else round(compass(place.km, km)) % 360, gap < NEAR_KM)
+
     def _through_space(self, spot, last, now, sure) -> Line:
         """The way to a spot in space: how far, and no arrow, for there the telemetry's heading stays still."""
         if self._system and self._system != spot.body:
@@ -561,6 +595,21 @@ class SavedSpots:
         if km < HERE_KM and sure and self._flown <= STILL_KM:
             return Line(spot.name, "", "HERE", "here")
         return Line(spot.name, "", f"{far(km)} \u00b7 {_since(now - last[0])}", "way")
+
+    def far_chosen(self) -> "float | None":
+        """How many km there are from where one is by now to the chosen spot; None from another planet, or when it is not known."""
+        spot = self.chosen
+        if spot is None:
+            return None
+        if spot.km is None:
+            return self.distances().get(spot.ident)
+        with self._lock:
+            self._same_turn()
+            last, by_now, on = self._last, self._km, self._body
+        finder = self._places()
+        planet = finder.atlas.bodies.get(on) if finder is not None and last is not None and on == spot.body else None
+        here = (by_now or on_body(planet, self._turns.of(on), last[1], last[0])) if planet is not None else None
+        return surface_km(finder.atlas, Spot(on, "", here), Spot(on, "", spot.km)) if here is not None else None
 
     def distances(self) -> dict:
         """{number: km} from where one is by now to each spot of the same planet, or of the same system in space.

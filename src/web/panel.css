@@ -918,6 +918,10 @@ body:not(.alarm) .card-lights .red { color:#ff3b30 }
 .place-tile { height:62px; background:var(--piece); padding:0 14px; display:flex; flex-direction:column; justify-content:center; min-width:0 }
 .place-tile b { font-size:23px; font-weight:700; line-height:1.1 }
 .place-tile span { font-size:16px; opacity:.7 }
+.route { background:var(--piece); padding:8px 14px 9px; margin-bottom:8px; font-size:19px; line-height:1.2 }
+.route p+p { margin-top:5px }
+.route b { display:inline-block; width:22px; height:22px; margin-right:8px; background:var(--on); color:var(--on-text); text-align:center; line-height:22px; font-size:17px }
+.route .spot-far { font-size:inherit; padding:0 }
 .spot-title { padding:2px 2px 4px; font-size:17px; line-height:1; opacity:.75 }
 .spot-none { padding:10px 4px; font-size:19px; opacity:.8 }
 .looking #spot-acts { display:none }
