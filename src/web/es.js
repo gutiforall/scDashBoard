@@ -77,6 +77,7 @@
     "Saved by you": "Guardado por ti", "Explore places": "Explorar sitios", "Search": "Buscar", "Name of the place": "Nombre del sitio", "Reading the places\u2026": "Leyendo los sitios\u2026",
     "No place with that name": "Ning\u00fan sitio se llama as\u00ed", "Which system?": "\u00bfQu\u00e9 sistema?", "1 place": "1 sitio", "and 1 moon": "y 1 luna", "Nothing here yet: save the first one": "Nada todav\u00eda: guarda t\u00fa el primero",
     "The game's places are not read yet: open the game once with the program on": "A\u00fan no se han le\u00eddo los sitios: abre el juego una vez con el programa puesto", "The list of places has changed: look for it again": "La lista de sitios ha cambiado: b\u00fascalo otra vez", "Get the arrow on this planet first": "Activa antes la flecha en este planeta",
+    "Drug lab": "Laboratorio de droga", "Bunker": "B\u00fanker", "Distribution centre": "Centro de distribuci\u00f3n", "Underground facility": "Instalaci\u00f3n subterr\u00e1nea", "Emergency shelter": "Refugio de emergencia", "Scrapyard": "Desguace", "Race track": "Circuito de carreras", "Orbital laser": "L\u00e1ser orbital", "Abandoned base": "Base abandonada", "Derelict": "En ruinas", "Trading post": "Puesto comercial",
     "that is not there any more": "Eso ya no est\u00e1", Base: "Base", Mine: "Mina", Cave: "Cueva", Loot: "Bot\u00edn", Ambush: "Emboscada", "Enemy base": "Base enemiga", "Meeting point": "Punto de reuni\u00f3n",
   };
   const FORMS = [
@@ -128,6 +129,7 @@
     while (walk.nextNode()) if (walk.currentNode.parentElement.tagName !== "SCRIPT") found.push(walk.currentNode);
     found.forEach(change);
   }
+  window.translated = text => translate(text);
   document.documentElement.lang = "es";
   for (const field of document.querySelectorAll("[placeholder]")) field.placeholder = SAYS[field.placeholder] || field.placeholder;
   texts(document.body);

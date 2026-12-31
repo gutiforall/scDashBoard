@@ -225,6 +225,10 @@ tree = directory.of(MOONS)
 same("by system, and each planet with its moons", [(system["name"], [(planet["name"], [body["name"] for body in planet["bodies"]]) for planet in system["planets"]]) for system in tree["systems"]],
      [("Nyx", [("Nyx I", ["Nyx I"])]), ("Pyro", [("Vatra", ["Vatra"])]), ("Stanton", [("ArcCorp", ["ArcCorp", "Wala"])])])
 same("the places by their number, without the stations", [body["places"] for body in tree["systems"][2]["planets"][0]["bodies"]], [[], [[1, "Area 056", "Outpost", "", ""]]])
+spot = lambda ident, kind="Outpost": types.SimpleNamespace(id=ident, kind=kind)  # noqa: E731
+same("what each one is, by its id", [directory.kind_of(spot(ident)) for ident in ("Stanton4a_DrugLab_RavensRoost", "Stanton1_UGF_HDSFAdlai", "Pyro2_Outpost_col_s_trdpst_otlw_001", "Pyro4_Outpost_col_m_drlct_otpst_occ_002", "Stanton1_Zephyr")],
+     ["Drug lab", "Bunker", "Trading post", "Derelict", "Outpost"])
+same("... unless the files say it", directory.kind_of(spot("x_DrugLab", "Cave")), "Cave")
 same("with no atlas there is nothing", directory.Directory(lambda: None, None).asked({}), {"made": "", "systems": []})
 turns = Unknown()
 turns.learn("Nyx1", KNOWN["Nyx1"])

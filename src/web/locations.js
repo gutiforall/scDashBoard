@@ -105,6 +105,7 @@ async function measure(body) {
 }
 const bodies = () => (places || []).flatMap(system => system.planets.flatMap(planet => planet.bodies.map(body => ({ system, planet, body }))));
 const plain = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const inWords = text => window.translated ? window.translated(text) : text;  // as the page shows it
 const metres = far => far ? parseFloat(far.replace(/,/g, "")) * (/ km$/.test(far) ? 1000 : 1) : Infinity;
 const saved = body => last.spots.list.filter(spot => spot.body === body.id).map(spot => ({ spot: spot.id, name: spot.name, kind: "Saved by you", area: "", body, far: spot.far }));
 const known = body => body.places.map(([number, name, kind, area, english]) => ({ number, name, kind, area, english, body, far: awaysOf === body.id ? aways[number] || "" : "" }));
@@ -127,7 +128,7 @@ function find(text) {
   if (!words.length) return [];
   const here = last.spots.on, out = [];
   for (const { body } of bodies()) for (const one of [...saved(body), ...known(body)]) {
-    const name = plain(`${one.name} ${one.english || ""}`), all = `${name} ${plain(body.name)} ${plain(one.area)}`;
+    const name = plain(`${one.name} ${one.english || ""}`), all = `${name} ${plain(body.name)} ${plain(one.area)} ${plain(one.kind)} ${plain(inWords(one.kind))}`;
     if (!words.every(word => all.includes(word))) continue;
     out.push([(name.startsWith(words[0]) ? 0 : name.includes(" " + words[0]) ? 1 : name.includes(words[0]) ? 2 : 3) + (body.id === here ? 0 : .5), one]);
   }
