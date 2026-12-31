@@ -1,9 +1,11 @@
 """Asks the game exactly where one is: `/showlocation`, written in its chat (helpers.services.locate).
 
 The user, 2026-12-29: "tener un boton que haga showlocation en el juego". None of the actions that the game
-lets other programs press opens its chat, so this writes there: Enter, the words as text, Enter.
+lets other programs press opens its chat, so this writes there as a keyboard does: Enter, the words, Enter.
 It does it once for each press of the player's button and at no other time, only in the game's own window,
-and never while a key that would change the letters is held. What the game answers goes to the clipboard,
+and never while a key that would change the letters is held. Nor in the press that brings the game to the front: it lost
+the Enter one day, the chat did not open, and the letters moved the ship (the user's panel, 2026-12-31). As text that is
+no key the chat does not take them (the same day). What the game answers goes to the clipboard,
 where helpers.services.point_watcher reads it, as when one types it.
 """
 
@@ -18,7 +20,6 @@ log = logging.getLogger(__name__)
 WORDS = "/showlocation"
 EVERY_S = 3.0        # between two
 FRONT_S = 1.5        # what the game's window is given to come to the front
-SETTLE_S = 1.0       # and then to take the keyboard: with less it lost the Enter, and the chat did not open (2026-12-31)
 RELEASED_S = 1.5     # what the player is given to let go of Shift, Ctrl and Alt
 ENTER_S = 0.06       # Enter is held as a finger does it: the game looks at its keys once a frame
 OPENS_S = 0.5        # the chat opens
@@ -26,12 +27,15 @@ KEY_S = 0.012        # each letter, and after it
 
 NO_GAME = "the game is not open"
 NOT_IN_FRONT = "the game's window did not come to the front"
+BROUGHT = "the game was not in front: touch it again"
 HELD = "let go of the keys, and touch it again"
 WAIT = "wait a moment"
 
-INPUT_KEYBOARD, KEYUP, UNICODE, SCANCODE = 1, 0x2, 0x4, 0x8
+INPUT_KEYBOARD, EXTENDED, KEYUP, UNICODE, SCANCODE = 1, 0x1, 0x2, 0x4, 0x8
+BAR = 0x35  # of the number pad (an extended key): alike in every layout, and it needs no Shift
 VK_RETURN, MODIFIERS = 0x0D, (0x10, 0x11, 0x12, 0x5B, 0x5C)  # Shift, Ctrl, Alt and the two Windows keys
 MOVE = (0x24, 0x23)     # Home and End, that the app's own keys have: down, they would move the place where it writes
+SHIFTS = ((1, 0x10), (2, 0x11), (4, 0x12))  # of VkKeyScanEx: which bit is which key
 
 
 class _Key(ctypes.Structure):
@@ -55,6 +59,7 @@ class Keyboard:
         user32.GetAsyncKeyState.argtypes, user32.GetAsyncKeyState.restype = [ctypes.c_int], ctypes.c_short
         user32.GetKeyboardLayout.argtypes, user32.GetKeyboardLayout.restype = [wintypes.DWORD], wintypes.HKL
         user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.c_void_p]
+        user32.VkKeyScanExW.argtypes, user32.VkKeyScanExW.restype = [wintypes.WCHAR, wintypes.HKL], ctypes.c_short
         user32.MapVirtualKeyExW.argtypes = [wintypes.UINT, wintypes.UINT, wintypes.HKL]
 
     def layout(self, window):
@@ -63,30 +68,43 @@ class Keyboard:
     def held(self) -> bool:
         return any(self._user32.GetAsyncKeyState(vk) < 0 for vk in (*MODIFIERS, *MOVE))
 
+    def strokes(self, letter, layout) -> tuple:
+        """The keys of a letter, those that are held first: their scan codes; () when the layout has it not."""
+        found = self._user32.VkKeyScanExW(letter, layout)
+        if found == -1:
+            return ()
+        keys = [vk for bit, vk in SHIFTS if found >> 8 & bit] + [found & 0xFF]
+        return tuple(self._user32.MapVirtualKeyExW(vk, 0, layout) for vk in keys)
+
     def _send(self, scan, flags):
         one = _Input(INPUT_KEYBOARD, _Any(key=_Key(0, scan, flags, 0, 0)))
         if self._user32.SendInput(1, ctypes.byref(one), ctypes.sizeof(one)) != 1:
             raise ctypes.WinError(ctypes.get_last_error())
 
-    def press(self, scans, hold_s=KEY_S):
+    def press(self, scans, hold_s=KEY_S, flags=SCANCODE):
         down = []
         try:
             for scan in scans:
-                self._send(scan, SCANCODE)
+                self._send(scan, flags)
                 down.append(scan)
             time.sleep(hold_s)
         finally:  # whatever happens no key stays down
             for scan in reversed(down):
-                self._send(scan, SCANCODE | KEYUP)
+                self._send(scan, flags | KEYUP)
         time.sleep(KEY_S)
 
-    def write(self, text):
-        """As text and not as keys: a letter that finds no chat open is nothing to the game. As keys they reached the ship,
-        and moved it, one day that the chat had not opened (the user's panel, 2026-12-31)."""
+    def write(self, text, layout):
         for letter in text:
-            self._send(ord(letter), UNICODE)
-            self._send(ord(letter), UNICODE | KEYUP)
-            time.sleep(KEY_S)
+            if letter == "/":  # with Shift and 7, as on a Spanish keyboard, the game lost the 7 and kept the Shift for the next letter
+                self.press((BAR,), flags=SCANCODE | EXTENDED)
+                continue
+            scans = self.strokes(letter, layout)
+            if scans:
+                self.press(scans)
+            else:
+                self._send(ord(letter), UNICODE)
+                self._send(ord(letter), UNICODE | KEYUP)
+                time.sleep(KEY_S)
 
     def enter(self, layout):
         self.press((self._user32.MapVirtualKeyExW(VK_RETURN, 0, layout),), ENTER_S)
@@ -122,13 +140,13 @@ class Locator:
             window = self._desktop.game_window()
             if not window:
                 return NO_GAME
-            if self._desktop.in_front() != window:  # the press was on a browser: the keyboard goes back to the game, and stays there
+            if self._desktop.in_front() != window:  # the press was on a browser: the keyboard goes back to the game, for the next press
                 if not fetch:
                     return NOT_IN_FRONT
                 self._desktop.give_front(window)
                 if not self._until(lambda: self._desktop.in_front() == window, FRONT_S):
                     return NOT_IN_FRONT
-                self._sleep(SETTLE_S)
+                return BROUGHT
             if not self._until(lambda: not self._keyboard.held(), released_s):
                 return HELD
             if self._desktop.in_front() != window:  # Alt was held to go to another program: not even the Enter for it
@@ -139,7 +157,7 @@ class Locator:
             self._sleep(OPENS_S)
             if self._desktop.in_front() != window:  # never a letter to another program
                 return NOT_IN_FRONT
-            self._keyboard.write(WORDS)
+            self._keyboard.write(WORDS, layout)
             self._keyboard.enter(layout)
             return ""
         except OSError as exc:

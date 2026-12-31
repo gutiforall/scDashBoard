@@ -613,7 +613,7 @@ beside it, large, and apart from the others, under your name and your server.
 - **Touch one or more pilots** and a row at the bottom says what you can do: move them to a squad, if you created the
   group; meet where one is; write to them.
 - **The map** of the planet takes the room that is left, with each pilot in the colour of their squad. **Locate me** asks the
-  game for your exact spot: it writes `/showlocation` in the game's chat for you, once, with the game in front.
+  game for your exact spot: it writes `/showlocation` in the game's chat for you, once, with the game in front. If it was not, the touch brings it there, and the next one asks.
 - **What is said** in the group is under your hull, with a line to answer.
 
 **My panel**, the other page there, has all the rest at once: the shields, the flight, the warning lights, the systems, the

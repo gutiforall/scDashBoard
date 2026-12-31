@@ -38,7 +38,7 @@ def told(spots, here=None) -> dict:
     return {"note": spots.note, "busy": spots.busy, "way": way,
             "list": [{"id": spot.ident, "name": spot.name, "planet": spot.planet, "far": far(away[spot.ident]) if spot.ident in away else "", "chosen": chosen is not None and spot.ident == chosen.ident}
                      for spot in spots.all],
-            "ask": None if ask is None else {"planet": ask[0], "places": [list(one) for one in ask[1]]}}
+            "ask": None if ask is None else {"planet": ask[0], "places": [list(one) for one in ask[1]], "rough": ask[2]}}
 
 
 def do(spots, data, playing) -> str:

@@ -37,9 +37,9 @@ from ..atlas.way import compass, step
 from ..core.channels import FRAME_CHANNEL, POINT_CHANNEL
 from ..core.hotkeys import words
 from ..overlay.state import figure, system_of
-from ..overlay.whereabouts import GROUND_KM, STATION_KM, name_of
+from ..overlay.whereabouts import GROUND_KM, ROUGH_KM, STATION_KM, name_of
 from .capture import REPLAY_KEY
-from .locate import NOT_IN_FRONT
+from .locate import BROUGHT, NOT_IN_FRONT
 
 log = logging.getLogger(__name__)
 
@@ -297,8 +297,8 @@ class SavedSpots:
         with self._lock:
             if self._note in (ASKING, LET_GO):  # else the reading came, and has told what became of it
                 self._tell("" if why == NOT_IN_FRONT and not how.get("fetch", True) else why)
-            if why == NOT_IN_FRONT:
-                self._until = 0.0  # the key was for another program: no later reading is to be saved for it
+            if why in (NOT_IN_FRONT, BROUGHT):
+                self._until = 0.0  # the game was not asked: no later reading is to be saved for it
             self.busy = False
 
     def _on_point(self, message):
@@ -516,18 +516,21 @@ class SavedSpots:
     # -- a planet whose turn is not known: the player says where the last reading was made --------
 
     def untold(self, near="") -> "tuple | None":
-        """(the planet's name, ((number of the place in the atlas, its name), ...)) when nobody knows how the planet of
-        the last reading turns: the places where it may have been made, for how far north one is does not turn. The one
-        that the telemetry names, `near`, goes first. None when there is nothing to ask."""
+        """(the planet's name, ((number of the place in the atlas, its name), ...), whether it is roughly known) when
+        nobody knows well how the planet of the last reading turns: the places where it may have been made, for how far
+        north one is does not turn. The one that the telemetry names, `near`, goes first. With a rough turn, only the
+        ones near the reading, the nearest first. None when there is nothing to ask."""
         with self._lock:
             last, on = self._last, self._body
         finder = self._places()
         planet = finder.atlas.bodies.get(on) if finder is not None and last is not None else None
-        if planet is None or self._turns.of(on) is not None:
+        turn = self._turns.of(on)
+        if planet is None or turn is not None and not turn.rough:
             return None
-        asked = last, on, near, finder
+        asked = last, on, near, finder, turn
         if self._asked[0] == asked:
             return self._asked[1]
+        here = Spot(on, "", on_body(planet, turn, last[1], last[0])) if turn is not None else None
         north = _north(tuple((there - middle) / 1000 for there, middle in zip(last[1], planet.centre)))
         places = finder.atlas.places
         times = Counter(place.name for place in places if place.body == on)
@@ -539,8 +542,14 @@ class SavedSpots:
                 measure(planet, last[1], last[0], place.km)
             except ValueError:
                 continue
-            fits.append((place.name != near, abs(_north(place.km) - north), number, place.name))
-        self._asked = asked, (planet.name, tuple((number, name) for _near, _gap, number, name in sorted(fits)[:PLACES_MOST]))
+            gap = abs(_north(place.km) - north)
+            if here is not None:
+                gap = surface_km(finder.atlas, here, place)
+                if gap > ROUGH_KM or place.kind == LANDING_ZONE:  # one so wide would teach nothing better
+                    continue
+            fits.append((place.name != near, gap, number, place.name))
+        found = tuple((number, name) for _near, _gap, number, name in sorted(fits)[:PLACES_MOST])
+        self._asked = asked, (planet.name, found, here is not None) if found or here is None else None
         return self._asked[1]
 
     def i_am_at(self, number) -> str:
