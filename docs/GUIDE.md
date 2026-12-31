@@ -645,8 +645,10 @@ ADVANCED.
 **Locations** has the saved spots (see the map, above) for a finger, on every device: *Save this location* and
 *Update position* write `/showlocation` as the two keys do; a touch on one of the list, and the arrow and the distance
 are its own; `⋯` names it or deletes it. On a planet that nobody has measured there is the distance and no arrow: *Get the
-arrow on this planet* lists the places as far north as your last reading, and you say at which one you were. *My panel*
-has the arrow as a piece. *Simulate*, in Group, shows it without the game.
+arrow on this planet* lists the places as far north as your last reading, and you say at which one you were.
+Standing still at a place that the telemetry names, a reading by the middle of it does that by itself, where the turn
+of the planet is not known or is a rough one, and says so; a button lets you put it right if it took one place for another.
+*My panel* has the arrow as a piece. *Simulate*, in Group, shows it without the game.
 
 **My panel** is the page that you arrange: on a touch bar it begins with the ship, the buttons and
 the group together. EDIT, in the menu, and then touch a piece to choose it and touch where it goes;

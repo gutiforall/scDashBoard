@@ -40,7 +40,7 @@ function wayOf(box) {
     say(says, !way ? spots.list.length ? "Touch one of the list and the arrow takes you there." : "Save where you are, and the arrow brings you back whenever you want."
       : way.elsewhere ? `It is on ${way.planet}` : way.tone === "wait" ? "Touch Update position to know how far it is" : way.tone === "here" ? "You have arrived"
       : way.lost ? "Old figure: touch Update position" : way.old ? "Touch Update position: it has been a long way" : turn === 0 ? "Straight on" : turn != null ? `${Math.abs(turn)}\u00b0 to the ${turn > 0 ? "right" : "left"}`
-      : spots.ask && !spots.ask.rough ? "No arrow on this planet yet" : way.heading ? `Heading ${way.heading}` : way.since ? `Read ${way.since}` : "");
+      : spots.ask && !spots.ask.known ? "No arrow on this planet yet" : way.heading ? `Heading ${way.heading}` : way.since ? `Read ${way.since}` : "");
   };
 }
 
@@ -75,7 +75,7 @@ function details(one) {
 }
 function where(asked) {
   const box = make("div", "", "spot-ask");
-  box.append(make("p", asked.rough ? "On this planet the arrow may be up to 3 km off. If you had landed at one of these when you updated, touch it and it will be exact." : asked.places.length ? "Where were you when you saved or updated? Touch it, and there will be an arrow on this planet." : "Land at a place with a name, touch Update position, and look here again."));
+  box.append(make("p", asked.known === "taught" ? "It was made exact by itself, with the place that the game says. If you had landed at another, touch it." : asked.known ? "On this planet the arrow may be up to 3 km off. If you had landed at one of these when you updated, touch it and it will be exact." : asked.places.length ? "Where were you when you saved or updated? Touch it, and there will be an arrow on this planet." : "Land at a place with a name, touch Update position, and look here again."));
   for (const [number, name] of asked.places) box.append(touch(make("button", name, "given"), async () => { if (await post({ do: "here", id: number })) back(); }));
   box.append(touch(make("button", "Back", "quiet"), back));
   return box;
@@ -103,7 +103,7 @@ function showSpots(next) {
   else if (doing) list.replaceChildren(where(spots.ask));
   else {
     const top = list.scrollTop;
-    list.replaceChildren(...spots.ask ? [touch(make("button", spots.ask.rough ? "Make the arrow exact here" : "Get the arrow on this planet", "spot-hint"), () => { doing = { what: "where" }; again(); })] : [], ...spots.list.map(row));
+    list.replaceChildren(...spots.ask ? [touch(make("button", spots.ask.known === "taught" ? "Not made exact at the right place?" : spots.ask.known ? "Make the arrow exact here" : "Get the arrow on this planet", "spot-hint"), () => { doing = { what: "where" }; again(); })] : [], ...spots.list.map(row));
     list.scrollTop = top;
   }
 }

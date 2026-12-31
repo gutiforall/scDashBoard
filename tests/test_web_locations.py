@@ -135,7 +135,7 @@ until(lambda: not spots.busy)
 bus.say(HUB)
 shown = told(spots, Spot("Nyx1", "Nam's Hub", None))
 same("the distance is right all the same", (shown["way"]["far"], shown["way"]["turn"], shown["way"]["heading"]), ("154 km", None, ""))
-same("... and it is asked where one is, among the places as far north, without the kinds of place", shown["ask"], {"planet": "Nyx I", "places": [[0, "Nam's Hub"]], "rough": False})
+same("... and it is asked where one is, among the places as far north, without the kinds of place", shown["ask"], {"planet": "Nyx I", "places": [[0, "Nam's Hub"]], "known": ""})
 same("what is no place is refused", [bool(do(spots, {"do": "here", "id": one}, playing)) for one in (None, -1, 99, True)], [True] * 4)
 same("nor one far to the south", do(spots, {"do": "here", "id": 2}, playing).startswith("Not there"), True)
 where = Whereabouts(turns)
@@ -147,7 +147,7 @@ same("the player says it", do(spots, {"do": "here", "id": 0}, playing), "")
 same("... as the measured one", abs(turns.of("Nyx1").degrees - KNOWN["Nyx1"].degrees) < .001, True)
 shown = told(spots)
 turns.learn("Nyx1", KNOWN["Nyx1"]._replace(degrees=KNOWN["Nyx1"].degrees + .2, rough=True))
-same("a turn that is roughly known: there is a heading, and the places at hand, to have it exact", (told(spots)["way"]["heading"] != "", told(spots)["ask"]), (True, {"planet": "Nyx I", "places": [[0, "Nam's Hub"]], "rough": True}))
+same("a turn that is roughly known: there is a heading, and the places at hand, to have it exact", (told(spots)["way"]["heading"] != "", told(spots)["ask"]), (True, {"planet": "Nyx I", "places": [[0, "Nam's Hub"]], "known": "rough"}))
 turns.learn("Nyx1", KNOWN["Nyx1"]._replace(degrees=KNOWN["Nyx1"].degrees + 40, rough=True))
 same("... and with none at hand nothing is asked", told(spots)["ask"], None)
 turns.learn("Nyx1", KNOWN["Nyx1"]._replace(degrees=KNOWN["Nyx1"].degrees + .2, rough=True))
@@ -157,6 +157,61 @@ shown = told(spots)
 same("... and from then on there is a heading, and nothing to ask", (shown["way"]["heading"] != "", shown["ask"]), (True, None))
 where.place(state)
 same("... and the overlay's map knows it at once", state.exact.known, True)
+
+# --- a reading at a place that the game names makes the turn exact by itself
+PLACE = ATLAS.places[0]
+
+
+def stood(turns, reading=HUB, name=PLACE.name, speed=0.0, ago=0.0, foot=False, saving=False):
+    """The service once somebody who stands there, by the telemetry's word, has asked for the position."""
+    spots, bus, _asked, clock = made(turns)
+    vehicle = {} if foot else {"vehicle": {"state": {"flight": {"instruments": {"speed": speed, "heading": 10.0}}}}}
+    frame = {"actor": {"state": {"location": {"hierarchy": [{"id": "Nyx1", "display_name": "Nyx I"}, {"id": "", "display_name": name}]}}}, **vehicle}
+    for channel, callback in list(bus.listeners):
+        if channel != POINT_CHANNEL:
+            callback(types.SimpleNamespace(content=frame))
+    clock.now += ago
+    if saving:
+        do(spots, {"do": "save"}, playing)
+        until(lambda: not spots.busy)
+    bus.say(reading)
+    return spots
+
+
+def off(turns):
+    turn = turns.of("Nyx1")
+    return None if turn is None else (abs(turn.degrees - KNOWN["Nyx1"].degrees) < .01, turn.rough)
+
+
+def roughly(degrees=.2):
+    turns = Unknown()
+    turns.learn("Nyx1", KNOWN["Nyx1"]._replace(degrees=KNOWN["Nyx1"].degrees + degrees, rough=True))
+    return turns
+
+
+turns = roughly()
+spots = stood(turns)
+same("landed there it is exact from then on, and it is told", (off(turns), told(spots)["note"]), ((True, False), "The arrow is exact on Nyx I now"))
+same("... and one may say that it was another place", told(spots)["ask"], {"planet": "Nyx I", "places": [[0, "Nam's Hub"]], "known": "taught"})
+do(spots, {"do": "here", "id": 0}, playing)
+same("... once", told(spots)["ask"], None)
+turns = roughly()
+spots = stood(turns, saving=True)
+same("saving too", (off(turns), told(spots)["note"], len(told(spots)["list"])), ((True, False), "Saved, and the arrow is exact on Nyx I now", 1))
+turns = Unknown()
+stood(turns, foot=True)
+same("on foot, and where nothing was known", off(turns), (True, False))
+for why, how in (("flying", {"speed": 40.0}), ("at a place with no name", {"name": "Nowhere"}), ("with what the telemetry said a while ago", {"ago": 5.0}), ("far north of that place", {"reading": MARTUCCI})):
+    turns = roughly()
+    stood(turns, **how)
+    same(f"not {why}", off(turns), (False, True))
+turns = roughly(2.0)
+stood(turns)
+same("nor when what is roughly known says that it is another place", off(turns), (False, True))
+turns = Unknown()
+turns.learn("Nyx1", KNOWN["Nyx1"]._replace(degrees=100.0))
+stood(turns)
+same("nor over one that was measured", turns.of("Nyx1").degrees, 100.0)
 
 # --- the made-up ones
 now = [100.0]

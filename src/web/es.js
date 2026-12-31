@@ -66,6 +66,7 @@
     "Straight on": "Todo recto", "No arrow on this planet yet": "A\u00fan no hay flecha en este planeta", "Get the arrow on this planet": "Activar la flecha en este planeta", "Take me there": "Ll\u00e9vame", "Stop following": "Dejar de seguir",
     Rename: "Cambiar nombre", "Delete it?": "\u00bfBorrar?", "The way back": "Localizaci\u00f3n: flecha y distancia",
     "Where were you when you saved or updated? Touch it, and there will be an arrow on this planet.": "\u00bfEn cu\u00e1l de estos sitios estabas al guardar o actualizar? T\u00f3calo y habr\u00e1 flecha en este planeta.",
+    "Not made exact at the right place?": "\u00bfSe ha afinado con otro sitio?", "It was made exact by itself, with the place that the game says. If you had landed at another, touch it.": "Se ha afinado sola con el sitio que dice el juego. Si estabas aterrizado en otro, t\u00f3calo.",
     "Make the arrow exact here": "Afinar la flecha aqu\u00ed", "On this planet the arrow may be up to 3 km off. If you had landed at one of these when you updated, touch it and it will be exact.": "En este planeta la flecha puede fallar hasta 3 km. Si estabas aterrizado en uno de estos sitios al actualizar, t\u00f3calo y ser\u00e1 exacta.",
     "Land at a place with a name, touch Update position, and look here again.": "Aterriza en un sitio con nombre, toca Actualizar posici\u00f3n y vuelve aqu\u00ed.",
     "Asking the game\u2026": "Preguntando al juego\u2026", "No answer: type /showlocation": "El juego no contesta: escribe /showlocation en el chat", "Off in SETTINGS: Find me with /showlocation": "Apagado en SETTINGS: Find me with /showlocation", "The arrow works on this planet now": "Ya hay flecha en este planeta",
@@ -74,6 +75,7 @@
   };
   const FORMS = [
     [/^Spot (\d+)$/, "Sitio $1"], [/^(\d+)\u00b0 to the (right|left)$/, (_, n, side) => `${n}\u00b0 a la ${side === "right" ? "derecha" : "izquierda"}`], [/^Heading (.+)$/, "Rumbo $1"], [/^It is on (.+)$/, "Est\u00e1 en $1"], [/^Read now$/, "Le\u00eddo ahora"], [/^Read (\d+) (s|min|h) ago$/, "Le\u00eddo hace $1 $2"],
+    [/^The arrow is exact on (.+) now$/, "Flecha afinada en $1"], [/^Saved, and the arrow is exact on (.+) now$/, "Guardado, y flecha afinada en $1"],
     [/^Saved, you go back to it: (.+)$/, (_, name) => `Guardado: ${translate(name)}`], [/^Saved until the app closes: (.+)$/, (_, name) => `Guardado hasta cerrar el programa: ${translate(name)}`], [/^You are on (.+)$/, "Est\u00e1s en $1"], [/^You are (?:at )?(.+)$/, (_, name) => `Est\u00e1s ${/^(near|about|\d)/.test(name) ? "" : "en "}${translate(name)}`],
     [/^(about )?([\d.,]+) (k?m) from (.+)$/, (_, about, n, unit, name) => `a ${about ? "unos " : ""}${number(n)} ${unit} de ${name}`], [/^near (.+)$/, "cerca de $1"],
     [/^Arriving at (.+) in$/, "Llegas a $1 en"], [/^Aligning with (.+)$/, "Alineando con $1"], [/^the destination$/, "el destino"],
