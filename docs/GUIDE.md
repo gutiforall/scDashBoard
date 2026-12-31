@@ -642,6 +642,12 @@ for 30 seconds. The panel is not encrypted: use it on your network at home, not 
 public one. If the port is taken, POWER says so; another one is in SETTINGS › WEB PANEL ›
 ADVANCED.
 
+**Locations** has the saved spots (see the map, above) for a finger, on every device: *Save this location* and
+*Update position* write `/showlocation` as the two keys do; a touch on one of the list, and the arrow and the distance
+are its own; `⋯` names it or deletes it. On a planet that nobody has measured there is the distance and no arrow: *Get the
+arrow on this planet* lists the places as far north as your last reading, and you say at which one you were. *My panel*
+has the arrow as a piece. *Simulate*, in Group, shows it without the game.
+
 **My panel** is the page that you arrange: on a touch bar it begins with the ship, the buttons and
 the group together. EDIT, in the menu, and then touch a piece to choose it and touch where it goes;
 + and − change its size, and a + on an empty place adds another: the hull, the height, the fuel, the

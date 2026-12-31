@@ -59,8 +59,22 @@
     "Not sent:": "Sin enviar:", "Out of the group": "Fuera del grupo", "the group has changed": "Has cambiado de grupo: no se ha enviado", "not connected to the group": "Sin conexi\u00f3n con el grupo", "the group is switched off": "El grupo est\u00e1 apagado", "nobody would read it": "No lo leer\u00eda nadie",
     "nobody knows where that is": "No se sabe d\u00f3nde est\u00e1", "only in a group": "Solo dentro de un grupo", 
     "Nobody else": "Nadie m\u00e1s", "Whoever joins this group shows here.": "Quien entre en este grupo saldr\u00e1 aqu\u00ed.",
+    // LOCATIONS
+    Locations: "Localizaciones", "Save this location": "Guardar aqu\u00ed", "Update position": "Actualizar posici\u00f3n", "Where to?": "\u00bfAd\u00f3nde vamos?", "No location saved": "Nada guardado todav\u00eda",
+    "Touch one of the list and the arrow takes you there.": "Toca una de la lista y la flecha te lleva.", "Save where you are, and the arrow brings you back whenever you want.": "Guarda donde est\u00e1s y la flecha te traer\u00e1 de vuelta cuando quieras.",
+    "Touch Update position to know how far it is": "Toca Actualizar posici\u00f3n para saber a cu\u00e1nto est\u00e1", "Touch Update position: it has been a long way": "Toca Actualizar posici\u00f3n: llevas mucho sin hacerlo", "You have arrived": "Has llegado", HERE: "AQU\u00cd",
+    "Straight on": "Todo recto", "No arrow on this planet yet": "A\u00fan no hay flecha en este planeta", "Get the arrow on this planet": "Activar la flecha en este planeta", "Take me there": "Ll\u00e9vame", "Stop following": "Dejar de seguir",
+    Rename: "Cambiar nombre", "Delete it?": "\u00bfBorrar?", "The way back": "Localizaci\u00f3n: flecha y distancia",
+    "Where were you when you saved or updated? Touch it, and there will be an arrow on this planet.": "\u00bfEn cu\u00e1l de estos sitios estabas al guardar o actualizar? T\u00f3calo y habr\u00e1 flecha en este planeta.",
+    "Land at a place with a name, touch Update position, and look here again.": "Aterriza en un sitio con nombre, toca Actualizar posici\u00f3n y vuelve aqu\u00ed.",
+    "Asking the game\u2026": "Preguntando al juego\u2026", "No answer: type /showlocation": "El juego no contesta: escribe /showlocation en el chat", "Off in SETTINGS: Find me with /showlocation": "Apagado en SETTINGS: Find me with /showlocation", "The arrow works on this planet now": "Ya hay flecha en este planeta",
+    "You are in space, far from everything": "Est\u00e1s en el espacio, lejos de todo", "Not saved: only on a planet or a moon": "No guardado: solo en un planeta o luna", "Not saved: the game's places are not read yet": "No guardado: a\u00fan se est\u00e1n leyendo los sitios del juego", "Ask the game where you are first": "Primero toca Actualizar posici\u00f3n",
+    "that is not there any more": "Eso ya no est\u00e1", Base: "Base", Mine: "Mina", Cave: "Cueva", Loot: "Bot\u00edn", Ambush: "Emboscada", "Enemy base": "Base enemiga", "Meeting point": "Punto de reuni\u00f3n",
   };
   const FORMS = [
+    [/^Spot (\d+)$/, "Sitio $1"], [/^(\d+)\u00b0 to the (right|left)$/, (_, n, side) => `${n}\u00b0 a la ${side === "right" ? "derecha" : "izquierda"}`], [/^Heading (.+)$/, "Rumbo $1"], [/^It is on (.+)$/, "Est\u00e1 en $1"], [/^Read now$/, "Le\u00eddo ahora"], [/^Read (\d+) (s|min|h) ago$/, "Le\u00eddo hace $1 $2"],
+    [/^Saved, you go back to it: (.+)$/, (_, name) => `Guardado: ${translate(name)}`], [/^Saved until the app closes: (.+)$/, (_, name) => `Guardado hasta cerrar el programa: ${translate(name)}`], [/^You are on (.+)$/, "Est\u00e1s en $1"], [/^You are (?:at )?(.+)$/, (_, name) => `Est\u00e1s ${/^(near|about|\d)/.test(name) ? "" : "en "}${translate(name)}`],
+    [/^(about )?([\d.,]+) (k?m) from (.+)$/, (_, about, n, unit, name) => `a ${about ? "unos " : ""}${number(n)} ${unit} de ${name}`], [/^near (.+)$/, "cerca de $1"],
     [/^Arriving at (.+) in$/, "Llegas a $1 en"], [/^Aligning with (.+)$/, "Alineando con $1"], [/^the destination$/, "el destino"],
     [/^(\S+) (Gm|km) left$/, (_, n, unit) => `Faltan ${number(n)} ${unit}`], [/^Down (\S+) m\/s$/, (_, n) => `Baja ${number(n)} m/s`], [/^Up (\S+) m\/s$/, (_, n) => `Sube ${number(n)} m/s`],
     [/^Hull (.+)$/, "Casco $1"], [/^Boost (.+)$/, "Impulso $1"], [/^Contract (.+)$/, "Contrato, a $1"], [/^(\w+), spooling$/, "$1, cargando"], [/^Health (.+)$/, "Salud $1"], [/^Oxygen (.+)$/, "Ox\u00edgeno $1"], [/^Max (.+)$/, "M\u00e1x. $1"], [/^Wanted, (\d+)$/, "Buscado, $1"],
@@ -74,6 +88,7 @@
     if (parent && parent.id === "group-name" && !["Group", "Groups", "New group", "Everyone"].includes(text)) return text;
     if (text === "Down" && parent?.closest(".doing, .line, .card-top, .row")) return "Ca\u00eddo";
     if (parent && (parent.id === "second-figure" || parent.classList.contains("bit-figure"))) return number(text);
+    if (parent?.closest(".way-far, .spot-far") && /^~?[\d.,]+( \S+)*$/.test(text)) return number(text);
     if (parent?.closest(".mine-second b, .row em, .card-where em, .dials, .rows b") && /^-?[\d.,]+( \S+)?$/.test(text)) return number(text);
     if ((text === "On" || text === "Off") && (/^(Helmet|Casco)/.test(parent?.closest(".key b")?.textContent) || /^(Helmet|Casco)$/.test(parent?.previousElementSibling?.textContent))) return text === "On" ? "Puesto" : "Quitado";
     if (Object.hasOwn(SAYS, text)) return SAYS[text];

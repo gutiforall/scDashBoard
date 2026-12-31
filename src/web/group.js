@@ -153,7 +153,7 @@ function wingTouched(wing) {
 /* Something to write: a name, a password. On the touch screen of the PC the keyboard is the game's, so there are keys to touch. */
 function write(title, value, most, secret, done, does = "Save") { entry = { title, value, most, secret, done, does, small: secret, seen: !secret }; $("note").style.display = "none"; again(); }
 function written(value) { const { done } = entry; entry = null; done(value); again(); }
-function writer(ready) {
+function writer(ready, entry, written, leave) {
   const box = make("div", "", "namer"), typed = make("div", "", "typed"), save = touch(make("button", entry.does), () => written(entry.secret ? entry.value : entry.value.trim()));
   if (!SCREEN) {
     const input = make("input");
@@ -182,7 +182,7 @@ function writer(ready) {
     });
     typed.append(word);
     if (entry.secret) typed.append(touch(make("button", "Look", "quiet"), () => { entry.seen = !entry.seen; shown(); }));
-    typed.append(touch(make("button", "Back", "quiet"), () => { entry = null; again(); }), save);
+    typed.append(touch(make("button", "Back", "quiet"), leave), save);
     shown();
     box.append(typed, keys);
   }
@@ -285,7 +285,7 @@ function chips(others) {
 }
 
 const ORGANIZING = ["move", "name"];
-window.groupKit = { brief, breath, breathing, body: figuresOf, nameOf, given, here, what, send, write, LIGHTS, ALONE, choose };  // for board.js
+window.groupKit = { writer, brief, breath, breathing, body: figuresOf, nameOf, given, here, what, send, write, LIGHTS, ALONE, choose };  // for board.js
 function showGroup(group, figure) {
   last = group;
   own = figure ?? null;
@@ -317,7 +317,7 @@ function showGroup(group, figure) {
   $("chips").replaceChildren(...alone || doing !== "look" ? [] : chips(big));  // on a monitor one is apart from the others
   const from = box.scrollTop;
   if (onBoard) box.replaceChildren();
-  else if (entry) box.replaceChildren(writer(doing === "name" ? READY : []));
+  else if (entry) box.replaceChildren(writer(doing === "name" ? READY : [], entry, written, () => { entry = null; again(); }));
   else if (alone) {
     const empty = make("div", "", "empty"), [title, why] = ALONE[group.state] || ALONE.off;
     empty.append(make("b", title), make("span", why));
