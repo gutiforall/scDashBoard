@@ -448,6 +448,34 @@ case.line("Pyro5e", jump=True)
 case.fly(0.0, 100.0, 1.0)
 same("nor is there a way after a jump, until one is located", case.line("Pyro5e")[3], "wait")
 
+# 8b. The height, where the game says none (Wala, with the user, 2026-12-31)
+def climbs(case, climb, seconds, radar, speed=None):
+    for _ in range(round(seconds / 0.05)):
+        case.clock.now += 0.05
+        dials = {"heading": 0.0, "speed": abs(climb) if speed is None else speed, "vertical_speed_indicator": climb, "radar_altitude": radar}
+        for channel, callback in list(case.bus.listeners):
+            if channel == FRAME_CHANNEL:
+                callback(types.SimpleNamespace(content={"vehicle": {"state": {"flight": {"instruments": dials}}}}))
+    height = case.spots.height
+    return None if height is None else (round(height[0], -1), height[1])
+
+
+SENSELESS = 9.691559e10
+high = Case(turns=turns_of(122.70731))
+high.clock.now = HUB["at"]
+same("in the air with nothing said yet there is no height", climbs(high, 10.0, 1.0, SENSELESS), None)
+same("near the ground, the radar's", climbs(high, 50.0, 1.0, 490.0), (490, False))
+same("... and from there up it goes on by how fast one climbs", climbs(high, 100.0, 20.0, SENSELESS), (2490, False))
+same("... and down", climbs(high, -50.0, 10.0, SENSELESS), (1990, False))
+same("far from that ground there is none", climbs(high, 0.0, 60.0, SENSELESS, speed=100.0), None)
+high.at(HUB)
+begin = high.spots.height
+same("a reading says it over the sea", (begin[1], 0 < begin[0] < 5000), (True, True))
+same("... and it goes on too", climbs(high, 100.0, 10.0, SENSELESS), (round(begin[0] + 1000, -1), True))
+same("the radar's goes before", climbs(high, -20.0, 1.0, 300.0), (300, False))
+high.clock.now += 5
+same("after some seconds without a frame it is not known", climbs(high, 0.0, 0.05, SENSELESS), None)
+
 # 9. In space (the user, 2026-12-30: the map of the system, with spots saved there)
 STATION = {"at": 1000.0, "point": (3.0e10, 1.0e10, 0.0)}
 SPACE = Atlas({"version": VERSION, "archive": {"size": 1, "modified": 2, "build": "9", "language": "english"}, "places": [], "ships": {}, "drawings": {},

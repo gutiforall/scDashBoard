@@ -264,7 +264,7 @@ function tellMine(next) {
     own.ring.tell(off || !next.more.shields ? [] : next.more.shields.faces, body.classList.contains("has-ship") ? $("flown").style.mask : "", ship.hull, null);
     say(title, jump ? "Arrives in" : ship.sea ? "Over the sea" : "Altitude");
     if (jump) say(second, jump.eta == null ? NONE : clock(Math.max(0, jump.eta)));
-    else say(second, ship.altitude == null ? NONE : far ? (ship.altitude / 1e3).toFixed(1) : thousands(Math.max(0, ship.altitude)), ship.altitude == null ? "" : far ? "km" : "m");
+    else say(second, ship.altitude == null ? NONE : about(ship) + (far ? (ship.altitude / 1e3).toFixed(1) : thousands(Math.max(0, ship.altitude))), ship.altitude == null ? "" : far ? "km" : "m");
     dressed(second, jump ? "" : nearness(ship));
     say(under, jump ? jump.to || "" : ship.altitude == null ? "" : climbing(ship));
     under.className = jump ? "given" : "";

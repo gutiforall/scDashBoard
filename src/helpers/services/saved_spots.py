@@ -76,6 +76,8 @@ STOPPED_MS = 2.0   # slower than this, one stands where the reading says
 TOLD_S = 2.0       # the telemetry's word of the place is no older than this
 BY_IT_KM = 0.3     # a reading so far north or south of the middle of a place is at it, for that does not turn
 LEVEL_KM = 0.15    # and so far over or under it
+GROUND_M = 500.0   # how far down the radar measures the ground
+THERE_M = 5000.0   # flown so far, the ground that one left is no longer the one below
 MOVED = "The list of places has changed: look for it again"
 NOT_ANY = "Ask the game where you are first"
 
@@ -167,6 +169,8 @@ class SavedSpots:
         self._heard = threading.Event()
         self._subscriptions = []
         self._asked = None, None         # what `untold` was asked, and what it said: the web panel asks ten times a second
+        self._over_ground, self._over_sea = None, None  # metres, by now: from the last that the radar said, and from the last reading
+        self._gone_m = 0.0               # flown over the ground since the radar said it
         self._routed = None, None        # what `route` was asked, and what it said
         self.busy = False                # the game is being asked
         self.answer_s = ANSWER_S
@@ -402,6 +406,33 @@ class SavedSpots:
         self._turn = self._turns.of(body.id) if body is not None else None
         self._km = on_body(body, self._turn, point, at) if body is not None else None
         self._heard_at, self._away = self._clock(), 0.0
+        self._over_sea = (math.dist(point, body.centre) - body.radius * 1000) if body is not None else None
+        if body is None:
+            self._over_ground = None
+
+    @property
+    def height(self) -> "tuple | None":
+        """(metres, whether they are over the sea and not over the ground) where the game says none: on a moon the radar
+        gives a senseless figure from 500 m up, and there is none over the sea (Wala, with the user, 2026-12-31). It goes
+        on from the last one that is known with how fast one climbs, that the game does say. None with nothing to go on from."""
+        with self._lock:
+            if self._over_ground is not None and self._gone_m <= THERE_M:
+                return self._over_ground, False
+            return (self._over_sea, True) if self._over_sea is not None else None
+
+    def _climb(self, dials, speed, climb, since):
+        """A frame: the height goes on. `since` is the time since the last one, or None when it is too long to know."""
+        if not dials or since is None or climb is None or speed is None:
+            self._over_ground = self._over_sea = None
+        else:
+            if self._over_sea is not None:
+                self._over_sea += climb * since
+            if self._over_ground is not None:
+                self._over_ground += climb * since
+                self._gone_m += math.sqrt(max(0.0, speed * speed - climb * climb)) * since
+        radar = figure(dials.get("radar_altitude", 0.0)) if dials else None
+        if radar is not None and radar <= GROUND_M:
+            self._over_ground, self._gone_m = radar, 0.0
 
     def _same_turn(self):
         """The turn of the planet may have been learnt, or put right, since the reading: where one is by
@@ -441,13 +472,15 @@ class SavedSpots:
         with self._lock:
             now, before = self._clock(), self._framed
             self._framed, self._nose = now, nose
+            gap = now - before if before is not None else None
+            self._climb(dials, speed, climb, gap if gap is not None and 0 <= gap <= GAP_S else None)
             self._stands = (now, there) if not dials or speed is not None and abs(speed) <= STOPPED_MS else (0.0, None)  # on foot too
             if system and system != self._system:
                 if self._system:
-                    self._last = self._km = None  # through a gate
+                    self._last = self._km = self._over_ground = self._over_sea = None  # through a gate
                 self._system = system
             if str(part(ship, "quantum_travel").get("state", "")).endswith("TRAVELING"):
-                self._last = self._km = None  # a jump: with the overlay closed nobody else would see it
+                self._last = self._km = self._over_ground = self._over_sea = None  # a jump: with the overlay closed nobody else would see it
                 return
             since = now - max(before or 0.0, self._heard_at)
             if not dials or since > GAP_S:

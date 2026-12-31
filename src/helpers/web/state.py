@@ -477,7 +477,7 @@ class PageState:
         return {"name": (v.get("name") or "").strip() or ship_name(v.get("class_name")),
                 "class": v.get("class_name") or "",
                 "hull": _hundred(figure(v.get("health"))),
-                "altitude": height, "sea": sea,
+                "altitude": height, "sea": sea, "about": False,
                 "climb": _reading(instruments, "vertical_speed_indicator") if instruments is not None else None,
                 "landed": bool(flight_state.get("is_landed")),
                 "mode": mode,

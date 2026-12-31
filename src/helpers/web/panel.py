@@ -158,6 +158,9 @@ class WebPanel:
         settings say."""
         state, demo = self._state.shown(self._buttons_ok()), self._demo
         self._talk.entered(self._group.name)
+        if demo is None and self._spots is not None and state["ship"] and state["ship"]["altitude"] is None and self._spots.height is not None:
+            metres, sea = self._spots.height  # worked out, where the game says none
+            state["ship"].update(altitude=max(0.0, metres), sea=sea, about=True)
         state.update(more=more(self._state.parts(), state["where"]), map=self._planet.shown if state["where"] else None)  # or it would be where one was
         if demo is None:
             meet = self._meeting.meet if self._meeting is not None else None

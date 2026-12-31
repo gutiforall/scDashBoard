@@ -271,10 +271,12 @@ function waiting(what, why = "") {
 const NEAR_M = 300, VERY_NEAR_M = 100, FALLING = 10, NEAR_S = 10, VERY_NEAR_S = 4;
 function nearness(ship) {
   if (ship.altitude == null || ship.landed) return "";
+  if (ship.sea && ship.altitude < 500) return "";  // the ground may be anywhere
   const left = ship.climb < -FALLING ? ship.altitude / -ship.climb : Infinity;
   if (left < VERY_NEAR_S || ship.altitude < VERY_NEAR_M && !ship.on.gear) return "critical";
   return left < NEAR_S || ship.altitude < NEAR_M ? "low" : "";
 }
+const about = ship => ship.about ? "~" : "";  // worked out, where the game says none
 function showShip(ship) {
   const bar = body.classList.contains("bar"), jump = ship.jump, travelling = jump && jump.state === "travelling";
   say(tabs[0], "Ship");
@@ -299,8 +301,8 @@ function showShip(ship) {
   } else {
     say($("second-name"), ship.sea ? "Over the sea" : "Altitude");
     if (ship.altitude == null) say(second, NONE);
-    else if (far) say(second, (ship.altitude / 1e3).toFixed(1), "km");
-    else say(second, thousands(Math.max(0, ship.altitude)), "m");
+    else if (far) say(second, about(ship) + (ship.altitude / 1e3).toFixed(1), "km");
+    else say(second, about(ship) + thousands(Math.max(0, ship.altitude)), "m");
     say($("climb"), climbing(ship));
   }
   const moving = name => ship.moving.includes(name), state3 = value => value ? "on" : "";
